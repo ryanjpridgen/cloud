@@ -30,3 +30,10 @@ resource "cloudflare_zone" "zaridias" {
     id = data.cloudflare_account.primary.account_id
   }
 }
+
+resource "cloudflare_zone_dnssec" "zaridias" {
+  zone_id = cloudflare_zone.zaridias.id
+  dnssec_multi_signer = false
+  dnssec_use_nsec3 = false
+  dnssec_presigned = false
+}
