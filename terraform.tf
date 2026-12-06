@@ -33,9 +33,16 @@ data "cloudflare_zone" "zaridias" {
   }
 }
 
+resource "cloudflare_zone_setting" "https" {
+  zone_id    = data.cloudflare_zone.zaridias.id
+  setting_id = "always_use_https"
+  value      = "on"
+}
+
 resource "cloudflare_zone_dnssec" "zaridias" {
   zone_id             = data.cloudflare_zone.zaridias.id
   dnssec_multi_signer = false
   dnssec_use_nsec3    = false
   dnssec_presigned    = false
 }
+
