@@ -1,8 +1,8 @@
 terraform {
   required_providers {
     cloudflare = {
-        source = "cloudflare/cloudflare"
-        version = "~> 5"
+      source  = "cloudflare/cloudflare"
+      version = "~> 5"
     }
   }
 
@@ -10,8 +10,8 @@ terraform {
     organization = "pridgen"
 
     workspaces {
-        name = "cloud"
-        project = "Zaridias"
+      name    = "cloud"
+      project = "Zaridias"
     }
   }
 }
@@ -24,16 +24,18 @@ data "cloudflare_account" "primary" {
   }
 }
 
-resource "cloudflare_zone" "zaridias" {
-  name = "zaridias.com"
-  account = {
-    id = data.cloudflare_account.primary.account_id
+data "cloudflare_zone" "zaridias" {
+  filter = {
+    name = "zaridias.com"
+    account = {
+      id = data.cloudflare_account.primary.account_id
+    }
   }
 }
 
 resource "cloudflare_zone_dnssec" "zaridias" {
-  zone_id = cloudflare_zone.zaridias.id
+  zone_id             = cloudflare_zone.zaridias.id
   dnssec_multi_signer = false
-  dnssec_use_nsec3 = false
-  dnssec_presigned = false
+  dnssec_use_nsec3    = false
+  dnssec_presigned    = false
 }
