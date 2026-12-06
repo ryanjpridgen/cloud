@@ -34,7 +34,7 @@ data "cloudflare_zone" "zaridias" {
 }
 
 resource "cloudflare_zone_dnssec" "zaridias" {
-  zone_id             = cloudflare_zone.zaridias.id
+  zone_id             = data.cloudflare_zone.zaridias.id
   dnssec_multi_signer = false
   dnssec_use_nsec3    = false
   dnssec_presigned    = false
