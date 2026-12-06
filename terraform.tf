@@ -10,8 +10,8 @@ terraform {
     organization = "pridgen"
 
     workspaces {
-        name = "zaridias"
-        project = "cloud"
+        name = "cloud"
+        project = "Zaridias"
     }
   }
 }
