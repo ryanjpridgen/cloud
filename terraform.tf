@@ -59,7 +59,7 @@ resource "cloudflare_zone_dnssec" "zaridias" {
 }
 
 resource "cloudflare_zero_trust_organization" "zaridias" {
-  zone_id                   = data.cloudflare_account.primary.id
+  account_id                = data.cloudflare_account.primary.account_id
   auth_domain               = "zaridias"
   auto_redirect_to_identity = true
 }
@@ -87,17 +87,21 @@ resource "cloudflare_zero_trust_access_policy" "warp_allow" {
 }
 
 resource "cloudflare_zero_trust_access_application" "warp" {
-  name = "WARP Enrollment"
-  type = "warp"
-  account_id = data.cloudflare_account.primary.account_id
+  name                      = "WARP Enrollment"
+  type                      = "warp"
+  account_id                = data.cloudflare_account.primary.account_id
   auto_redirect_to_identity = true
-  policies = [ {
-    id = cloudflare_zero_trust_access_policy.warp_allow.id
+  app_launcher_visible = false
+  allowed_idps = [
+    cloudflare_zero_trust_access_identity_provider.github.id
+  ]
+  policies = [{
+    id         = cloudflare_zero_trust_access_policy.warp_allow.id
     precedence = 1
-  } ]
+  }]
 }
 
 resource "cloudflare_zero_trust_device_default_profile" "zaridias" {
-  account_id = data.cloudflare_account.primary.account_id
+  account_id       = data.cloudflare_account.primary.account_id
   allowed_to_leave = false
 }
