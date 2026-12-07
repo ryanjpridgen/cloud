@@ -33,10 +33,28 @@ data "cloudflare_zone" "zaridias" {
   }
 }
 
+resource "cloudflare_zone_setting" "ssl" {
+  zone_id    = data.cloudflare_zone.zaridias.id
+  setting_id = "ssl"
+  value      = "strict"
+}
+
 resource "cloudflare_zone_setting" "https" {
   zone_id    = data.cloudflare_zone.zaridias.id
   setting_id = "always_use_https"
   value      = "on"
+}
+
+resource "cloudflare_zone_setting" "https" {
+  zone_id    = data.cloudflare_zone.zaridias.id
+  setting_id = "always_use_https"
+  value      = "on"
+}
+
+resource "cloudflare_zone_setting" "tls_1_3" {
+  zone_id    = data.cloudflare_zone.zaridias.id
+  setting_id = "tls_1_3"
+  value      = "zrt"
 }
 
 resource "cloudflare_zone_dnssec" "zaridias" {
