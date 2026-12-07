@@ -34,25 +34,25 @@ data "cloudflare_zone" "zaridias" {
 }
 
 resource "cloudflare_zone_setting" "ssl" {
-  zone_id    = data.cloudflare_zone.zaridias.id
+  zone_id    = data.cloudflare_zone.zaridias.zone_id
   setting_id = "ssl"
   value      = "strict"
 }
 
 resource "cloudflare_zone_setting" "always_use_https" {
-  zone_id    = data.cloudflare_zone.zaridias.id
+  zone_id    = data.cloudflare_zone.zaridias.zone_id
   setting_id = "always_use_https"
   value      = "on"
 }
 
 resource "cloudflare_zone_setting" "tls_1_3" {
-  zone_id    = data.cloudflare_zone.zaridias.id
+  zone_id    = data.cloudflare_zone.zaridias.zone_id
   setting_id = "tls_1_3"
   value      = "zrt"
 }
 
 resource "cloudflare_zone_dnssec" "zaridias" {
-  zone_id             = data.cloudflare_zone.zaridias.id
+  zone_id             = data.cloudflare_zone.zaridias.zone_id
   dnssec_multi_signer = false
   dnssec_use_nsec3    = false
   dnssec_presigned    = false
@@ -68,7 +68,7 @@ resource "cloudflare_zero_trust_organization" "zaridias" {
 
 resource "cloudflare_zero_trust_access_identity_provider" "github" {
   name    = "Github"
-  zone_id = data.cloudflare_zone.zaridias.id
+  zone_id = data.cloudflare_zone.zaridias.zone_id
   type    = "github"
   config = {
     client_id     = var.github_oauth_client_id
@@ -118,4 +118,21 @@ resource "cloudflare_zero_trust_device_settings" "default" {
   gateway_udp_proxy_enabled = true
   root_certificate_installation_enabled = true
   use_zt_virtual_ip = false
+}
+
+resource "cloudflare_zero_trust_gateway_settings" "default" {
+  account_id = data.cloudflare_account.primary.account_id
+  settings = {
+    activity_log = {
+      enabled = true
+    }
+    tls_decrypt = {
+      enabled = true
+    }
+  }
+}
+
+resource "cloudflare_zero_trust_device_default_profile_certificates" "default" {
+  zone_id = data.cloudflare_zone.zaridias.zone_id
+  enabled = true
 }
