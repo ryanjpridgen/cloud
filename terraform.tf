@@ -120,6 +120,11 @@ resource "cloudflare_zero_trust_device_settings" "default" {
   use_zt_virtual_ip = false
 }
 
+resource "cloudflare_zero_trust_gateway_certificate" "default" {
+  account_id = data.cloudflare_account.primary.account_id
+  activate = true
+}
+
 resource "cloudflare_zero_trust_gateway_settings" "default" {
   account_id = data.cloudflare_account.primary.account_id
   settings = {
@@ -128,6 +133,9 @@ resource "cloudflare_zero_trust_gateway_settings" "default" {
     }
     tls_decrypt = {
       enabled = true
+    }
+    certificate = {
+      id = cloudflare_zero_trust_gateway_certificate.default.id
     }
   }
 }
