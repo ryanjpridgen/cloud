@@ -58,3 +58,46 @@ resource "cloudflare_zone_dnssec" "zaridias" {
   dnssec_presigned    = false
 }
 
+resource "cloudflare_zero_trust_organization" "zaridias" {
+  zone_id                   = data.cloudflare_account.primary.id
+  auth_domain               = "zaridias"
+  auto_redirect_to_identity = true
+}
+
+resource "cloudflare_zero_trust_access_identity_provider" "github" {
+  name    = "Github"
+  zone_id = data.cloudflare_zone.zaridias.id
+  type    = "github"
+  config = {
+    client_id     = var.github_oauth_client_id
+    client_secret = var.github_oauth_secret
+  }
+}
+
+resource "cloudflare_zero_trust_access_policy" "warp_allow" {
+  name       = "Warp Allow"
+  decision   = "allow"
+  account_id = data.cloudflare_account.primary.account_id
+
+  include = [{
+    login_method = {
+      id = cloudflare_zero_trust_access_identity_provider.github.id
+    }
+  }]
+}
+
+resource "cloudflare_zero_trust_access_application" "warp" {
+  name = "WARP Enrollment"
+  type = "warp"
+  account_id = data.cloudflare_account.primary.account_id
+  auto_redirect_to_identity = true
+  policies = [ {
+    id = cloudflare_zero_trust_access_policy.warp_allow.id
+    precedence = 1
+  } ]
+}
+
+resource "cloudflare_zero_trust_device_default_profile" "zaridias" {
+  account_id = data.cloudflare_account.primary.account_id
+  allowed_to_leave = false
+}
