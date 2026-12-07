@@ -60,7 +60,8 @@ resource "cloudflare_zone_dnssec" "zaridias" {
 
 resource "cloudflare_zero_trust_organization" "zaridias" {
   account_id                = data.cloudflare_account.primary.account_id
-  auth_domain               = "zaridias-zero-trust"
+  auth_domain               = "zaridias"
+  name                      = "Zaridias"
   auto_redirect_to_identity = true
 }
 
