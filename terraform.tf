@@ -63,6 +63,7 @@ resource "cloudflare_zero_trust_organization" "zaridias" {
   auth_domain               = "zaridias.cloudflareaccess.com"
   name                      = "Zaridias"
   auto_redirect_to_identity = true
+  is_ui_read_only = true
 }
 
 resource "cloudflare_zero_trust_access_identity_provider" "github" {
