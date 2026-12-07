@@ -63,7 +63,7 @@ resource "cloudflare_zero_trust_organization" "zaridias" {
   auth_domain               = "zaridias.cloudflareaccess.com"
   name                      = "Zaridias"
   auto_redirect_to_identity = true
-  is_ui_read_only = true
+  is_ui_read_only           = true
 }
 
 resource "cloudflare_zero_trust_access_identity_provider" "github" {
@@ -104,5 +104,9 @@ resource "cloudflare_zero_trust_access_application" "warp" {
 
 resource "cloudflare_zero_trust_device_default_profile" "zaridias" {
   account_id       = data.cloudflare_account.primary.account_id
+  tunnel_protocol  = "masque"
   allowed_to_leave = false
+  switch_locked    = true
+  uninstall_protection = true
+  enable_netbt = false
 }
