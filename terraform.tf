@@ -39,13 +39,7 @@ resource "cloudflare_zone_setting" "ssl" {
   value      = "strict"
 }
 
-resource "cloudflare_zone_setting" "https" {
-  zone_id    = data.cloudflare_zone.zaridias.id
-  setting_id = "always_use_https"
-  value      = "on"
-}
-
-resource "cloudflare_zone_setting" "https" {
+resource "cloudflare_zone_setting" "always_use_https" {
   zone_id    = data.cloudflare_zone.zaridias.id
   setting_id = "always_use_https"
   value      = "on"
