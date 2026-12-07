@@ -91,7 +91,6 @@ resource "cloudflare_zero_trust_access_application" "warp" {
   type                      = "warp"
   account_id                = data.cloudflare_account.primary.account_id
   auto_redirect_to_identity = true
-  app_launcher_visible = false
   allowed_idps = [
     cloudflare_zero_trust_access_identity_provider.github.id
   ]
