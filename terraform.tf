@@ -103,7 +103,7 @@ resource "cloudflare_zero_trust_access_application" "warp" {
 }
 
 resource "cloudflare_zero_trust_device_default_profile" "zaridias" {
-  account_id = data.cloudflare_account.primary.account_id
+  account_id           = data.cloudflare_account.primary.account_id
   tunnel_protocol      = "masque"
   allowed_to_leave     = false
   switch_locked        = true
@@ -112,9 +112,9 @@ resource "cloudflare_zero_trust_device_default_profile" "zaridias" {
 }
 
 resource "cloudflare_zero_trust_device_subnet" "default" {
-  account_id = data.cloudflare_account.primary.account_id
-  name = "Azure"
-  network = "172.16.0.0/16"
+  account_id         = data.cloudflare_account.primary.account_id
+  name               = "Azure"
+  network            = "172.16.0.0/16"
   is_default_network = true
 }
 
@@ -124,7 +124,7 @@ resource "cloudflare_zero_trust_device_settings" "default" {
   gateway_proxy_enabled                 = true
   gateway_udp_proxy_enabled             = true
   root_certificate_installation_enabled = true
-  use_zt_virtual_ip                     = false
+  use_zt_virtual_ip                     = true
 }
 
 resource "cloudflare_zero_trust_gateway_certificate" "default" {
