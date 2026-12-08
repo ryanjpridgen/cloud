@@ -103,30 +103,33 @@ resource "cloudflare_zero_trust_access_application" "warp" {
 }
 
 resource "cloudflare_zero_trust_device_default_profile" "zaridias" {
-  account_id       = data.cloudflare_account.primary.account_id
-  virtual_networks = {
-    allowed = [cloudflare_zero_trust_virtual_network.default.id]
-    default = cloudflare_zero_trust_virtual_network.default.id
-  }
-  tunnel_protocol  = "masque"
-  allowed_to_leave = false
-  switch_locked    = true
+  account_id = data.cloudflare_account.primary.account_id
+  tunnel_protocol      = "masque"
+  allowed_to_leave     = false
+  switch_locked        = true
   uninstall_protection = true
-  enable_netbt = false
+  enable_netbt         = false
+}
+
+resource "cloudflare_zero_trust_device_subnet" "default" {
+  account_id = data.cloudflare_account.primary.account_id
+  name = "Azure"
+  network = "172.16.0.0/16"
+  is_default_network = true
 }
 
 resource "cloudflare_zero_trust_device_settings" "default" {
-  account_id = data.cloudflare_account.primary.account_id
-  disable_for_time = 0
-  gateway_proxy_enabled     = true
-  gateway_udp_proxy_enabled = true
+  account_id                            = data.cloudflare_account.primary.account_id
+  disable_for_time                      = 0
+  gateway_proxy_enabled                 = true
+  gateway_udp_proxy_enabled             = true
   root_certificate_installation_enabled = true
-  use_zt_virtual_ip = false
+  use_zt_virtual_ip                     = false
 }
 
 resource "cloudflare_zero_trust_gateway_certificate" "default" {
   account_id = data.cloudflare_account.primary.account_id
-  activate = true
+  activate   = true
 }
 
 resource "cloudflare_zero_trust_gateway_settings" "default" {
@@ -147,11 +150,4 @@ resource "cloudflare_zero_trust_gateway_settings" "default" {
 resource "cloudflare_zero_trust_device_default_profile_certificates" "default" {
   zone_id = data.cloudflare_zone.zaridias.zone_id
   enabled = true
-}
-
-resource "cloudflare_zero_trust_virtual_network" "default" {
-  account_id = data.cloudflare_account.primary.account_id
-  name       = "main"
-  comment    = "Private network for the Zaridias"
-  is_default = true
 }
