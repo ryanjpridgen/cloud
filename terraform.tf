@@ -104,6 +104,10 @@ resource "cloudflare_zero_trust_access_application" "warp" {
 
 resource "cloudflare_zero_trust_device_default_profile" "zaridias" {
   account_id       = data.cloudflare_account.primary.account_id
+  virtual_networks = {
+    allowed = [cloudflare_zero_trust_virtual_network.default.id]
+    default = cloudflare_zero_trust_virtual_network.default.id
+  }
   tunnel_protocol  = "masque"
   allowed_to_leave = false
   switch_locked    = true
@@ -143,4 +147,11 @@ resource "cloudflare_zero_trust_gateway_settings" "default" {
 resource "cloudflare_zero_trust_device_default_profile_certificates" "default" {
   zone_id = data.cloudflare_zone.zaridias.zone_id
   enabled = true
+}
+
+resource "cloudflare_zero_trust_virtual_network" "default" {
+  account_id = data.cloudflare_account.primary.account_id
+  name       = "main"
+  comment    = "Private network for the Zaridias"
+  is_default = true
 }
