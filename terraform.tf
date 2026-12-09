@@ -4,8 +4,12 @@ terraform {
       source  = "cloudflare/cloudflare"
       version = "~> 5"
     }
+    azuread = {
+      source  = "hashicorp/azuread"
+      version = "~> 3"
+    }
     azurerm = {
-      source = "hashicorp/azurerm"
+      source  = "hashicorp/azurerm"
       version = "~> 5"
     }
   }
@@ -21,6 +25,8 @@ terraform {
 }
 
 provider "cloudflare" {}
+
+provider "azuread" {}
 
 provider "azurerm" {
   features {}
@@ -41,13 +47,29 @@ data "cloudflare_zone" "zaridias" {
   }
 }
 
-data "azurerm_resource_group" "development" {
-  name = "development"
+data "azuread_client_config" "current" {}
+
+resource "azuread_application" "network_owner" {
+  display_name = "example"
+  owners       = [data.azuread_client_config.current.object_id]
 }
 
-resource "azurerm_resource_group" "test" {
-  name     = "zaridias-test-resources"
-  location = "West Europe"
+resource "azuread_service_principal" "network_owner" {
+  client_id                    = azuread_application.network_owner.client_id
+  app_role_assignment_required = false
+  owners                       = [data.azuread_client_config.current.object_id]
+}
+
+resource "azurerm_resource_group" "network" {
+  name     = "zaridias-global-net"
+  location = "East US 2"
+}
+
+resource "azurerm_role_assignment" "network_owner" {
+  scope                = azurerm_resource_group.network.id
+  role_definition_name = "Owner"
+  principal_id         = azuread_service_principal.network_owner.object_id
+  principal_type       = "ServicePrincipal"
 }
 
 resource "cloudflare_zone_setting" "ssl" {
