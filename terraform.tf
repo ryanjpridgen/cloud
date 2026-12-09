@@ -4,6 +4,10 @@ terraform {
       source  = "cloudflare/cloudflare"
       version = "~> 5"
     }
+    azurerm = {
+      source = "hashicorp/azurerm"
+      version = "~> 5"
+    }
   }
 
   cloud {
@@ -17,6 +21,10 @@ terraform {
 }
 
 provider "cloudflare" {}
+
+provider "azurerm" {
+  features {}
+}
 
 data "cloudflare_account" "primary" {
   filter = {
