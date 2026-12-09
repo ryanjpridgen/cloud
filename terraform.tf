@@ -42,9 +42,7 @@ data "cloudflare_zone" "zaridias" {
 }
 
 data "azurerm_resource_group" "development" {
-  filter = {
-    name = "development"
-  }
+  name = "development"
 }
 
 resource "cloudflare_zone_setting" "ssl" {
