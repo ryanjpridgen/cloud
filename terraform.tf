@@ -67,7 +67,7 @@ resource "azurerm_resource_group" "network" {
 
 resource "azurerm_role_assignment" "network_owner" {
   scope                = azurerm_resource_group.network.id
-  role_definition_name = "Owner"
+  role_definition_name = "Contributor"
   principal_id         = azuread_service_principal.network_owner.object_id
   principal_type       = "ServicePrincipal"
 }
