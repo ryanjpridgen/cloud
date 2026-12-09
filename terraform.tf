@@ -45,6 +45,13 @@ data "azurerm_resource_group" "development" {
   name = "development"
 }
 
+resource "azurerm_public_ip" "test" {
+  name = "testipzaridias"
+  resource_group_name = data.azurerm_resource_group.development.name
+  resource_group_location = data.azurerm_resource_group.development.location
+  allocation_method = "Static"
+}
+
 resource "cloudflare_zone_setting" "ssl" {
   zone_id    = data.cloudflare_zone.zaridias.zone_id
   setting_id = "ssl"
