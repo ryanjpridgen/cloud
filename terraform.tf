@@ -41,6 +41,12 @@ data "cloudflare_zone" "zaridias" {
   }
 }
 
+data "azurerm_resource_group" "development" {
+  filter = {
+    name = "development"
+  }
+}
+
 resource "cloudflare_zone_setting" "ssl" {
   zone_id    = data.cloudflare_zone.zaridias.zone_id
   setting_id = "ssl"
