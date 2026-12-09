@@ -45,6 +45,11 @@ data "azurerm_resource_group" "development" {
   name = "development"
 }
 
+resource "azurerm_resource_group" "test" {
+  name     = "zaridias-test-resources"
+  location = "West Europe"
+}
+
 resource "cloudflare_zone_setting" "ssl" {
   zone_id    = data.cloudflare_zone.zaridias.zone_id
   setting_id = "ssl"
