@@ -48,7 +48,7 @@ data "azurerm_resource_group" "development" {
 resource "azurerm_public_ip" "test" {
   name = "testipzaridias"
   resource_group_name = data.azurerm_resource_group.development.name
-  resource_group_location = data.azurerm_resource_group.development.location
+  location = data.azurerm_resource_group.development.location
   allocation_method = "Static"
 }
 
