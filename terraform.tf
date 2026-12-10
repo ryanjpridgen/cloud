@@ -86,6 +86,10 @@ resource "azuread_application_api_access" "cloudflare" {
   ]
 }
 
+resource "azuread_application_password" "cloudflare" {
+  application_id = azuread_application.cloudflare.id
+}
+
 resource "azurerm_resource_group" "network" {
   name     = "network"
   location = "East US"
@@ -258,41 +262,43 @@ resource "cloudflare_zero_trust_organization" "zaridias" {
   is_ui_read_only           = true
 }
 
-# resource "cloudflare_zero_trust_access_identity_provider" "github" {
-#   name    = "Github"
-#   zone_id = data.cloudflare_zone.zaridias.zone_id
-#   type    = "github"
-#   config = {
-#     client_id     = var.github_oauth_client_id
-#     client_secret = var.github_oauth_secret
-#   }
-# }
+resource "cloudflare_zero_trust_access_identity_provider" "microsoft" {
+  name    = "Microsoft Entra"
+  zone_id = data.cloudflare_zone.zaridias.zone_id
+  type    = "azureAD"
+  config = {
+    client_id     = azuread_application.cloudflare.client_id
+    client_secret = azuread_application_password.cloudflare.value
+    directory_id  = data.azurerm_subscription.this.tenant_id
+    pkce_enabled = true
+  }
+}
 
-# resource "cloudflare_zero_trust_access_policy" "warp_allow" {
-#   name       = "Warp Allow"
-#   decision   = "allow"
-#   account_id = data.cloudflare_account.primary.account_id
+resource "cloudflare_zero_trust_access_policy" "warp_allow" {
+  name       = "Warp Identity Allow"
+  decision   = "allow"
+  account_id = data.cloudflare_account.primary.account_id
 
-#   include = [{
-#     login_method = {
-#       id = cloudflare_zero_trust_access_identity_provider.github.id
-#     }
-#   }]
-# }
+  include = [{
+    login_method = {
+      id = cloudflare_zero_trust_access_identity_provider.microsoft.id
+    }
+  }]
+}
 
-# resource "cloudflare_zero_trust_access_application" "warp" {
-#   name                      = "WARP Enrollment"
-#   type                      = "warp"
-#   account_id                = data.cloudflare_account.primary.account_id
-#   auto_redirect_to_identity = true
-#   allowed_idps = [
-#     cloudflare_zero_trust_access_identity_provider.github.id
-#   ]
-#   policies = [{
-#     id         = cloudflare_zero_trust_access_policy.warp_allow.id
-#     precedence = 1
-#   }]
-# }
+resource "cloudflare_zero_trust_access_application" "warp" {
+  name                      = "WARP Identity Enrollment"
+  type                      = "warp"
+  account_id                = data.cloudflare_account.primary.account_id
+  auto_redirect_to_identity = true
+  allowed_idps = [
+    cloudflare_zero_trust_access_identity_provider.microsoft.id
+  ]
+  policies = [{
+    id         = cloudflare_zero_trust_access_policy.warp_allow.id
+    precedence = 1
+  }]
+}
 
 resource "cloudflare_zero_trust_device_default_profile" "zaridias" {
   account_id           = data.cloudflare_account.primary.account_id
@@ -323,8 +329,11 @@ resource "cloudflare_zero_trust_gateway_settings" "default" {
     activity_log = {
       enabled = true
     }
+    inspection = {
+      mode = "dynamic"
+    }
     tls_decrypt = {
-      enabled = false
+      enabled = true
     }
     certificate = {
       id = cloudflare_zero_trust_gateway_certificate.default.id
