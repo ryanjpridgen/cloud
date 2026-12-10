@@ -26,6 +26,8 @@ terraform {
   required_version = "~> 1.17.0"
 }
 
+provider "random" {}
+
 provider "cloudflare" {}
 
 provider "azuread" {}
@@ -52,6 +54,43 @@ data "cloudflare_zone" "zaridias" {
 data "azuread_client_config" "current" {}
 
 data "azurerm_subscription" "this" {}
+
+data "azuread_application_published_app_ids" "well_known" {}
+
+locals {
+  microsoftGraphClientId = data.azuread_application_published_app_ids.well_known.result["MicrosoftGraph"]
+  microsoftGraphOauthIds = data.azuread_service_principal.msgraph.oauth2_permission_scope_ids
+}
+
+data "azuread_service_principal" "msgraph" {
+  client_id = local.microsoftGraphClientId
+}
+
+resource "azuread_application" "cloudflare" {
+  display_name = "Cloudflare Zero Trust"
+
+  web {
+    redirect_uris = ["https://${cloudflare_zero_trust_organization.zaridias.auth_domain}/cdn-cgi/access/callback"]
+  }
+}
+
+resource "azuread_application_api_access" "cloudflare" {
+  application_id = azuread_application.cloudflare.id
+  api_client_id  = local.microsoftGraphClientId
+  scope_ids = [
+    local.microsoftGraphOauthIds["email"],
+    local.microsoftGraphOauthIds["offline_access"],
+    local.microsoftGraphOauthIds["openid"],
+    local.microsoftGraphOauthIds["profile"],
+    local.microsoftGraphOauthIds["User.Read"],
+    local.microsoftGraphOauthIds["Directory.Read.All"],
+    local.microsoftGraphOauthIds["GroupMember.Read.All"]
+  ]
+}
+
+resource "azuread_application_password" "cloudflare" {
+  application_id = azuread_application.cloudflare.id
+}
 
 resource "azurerm_resource_group" "network" {
   name     = "network"
@@ -153,14 +192,15 @@ resource "azurerm_network_security_group" "zero_trust" {
   }
 
   security_rule {
-    name = "OutboundInternetDeny"
-    access = "Deny"
-    protocol = "*"
+    name                       = "OutboundInternetDeny"
+    access                     = "Deny"
+    direction                  = "Outbound"
+    protocol                   = "*"
     destination_address_prefix = "Internet"
-    destination_port_range = "*"
-    source_address_prefix = "*"
-    source_port_range = "*"
-    priority = 64000
+    destination_port_range     = "*"
+    source_address_prefix      = "*"
+    source_port_range          = "*"
+    priority                   = 4096
   }
 }
 
@@ -178,7 +218,7 @@ module "avm-res-network-virtualnetwork" {
 
   subnets = {
     zerotrust = {
-      name = "vnnet_zerotrust"
+      name                            = "vnnet_zerotrust"
       default_outbound_access_enabled = false
       ipam_pools = [{
         pool_id                = azurerm_network_manager_ipam_pool.network.id
@@ -224,41 +264,50 @@ resource "cloudflare_zero_trust_organization" "zaridias" {
   is_ui_read_only           = true
 }
 
-# resource "cloudflare_zero_trust_access_identity_provider" "github" {
-#   name    = "Github"
-#   zone_id = data.cloudflare_zone.zaridias.zone_id
-#   type    = "github"
-#   config = {
-#     client_id     = var.github_oauth_client_id
-#     client_secret = var.github_oauth_secret
-#   }
-# }
+resource "cloudflare_zero_trust_tunnel_cloudflared_virtual_network" "cloud" {
+  name               = "cloud"
+  account_id         = data.cloudflare_account.primary.account_id
+  comment            = "Cloud VNet"
+  is_default_network = false
+}
 
-# resource "cloudflare_zero_trust_access_policy" "warp_allow" {
-#   name       = "Warp Allow"
-#   decision   = "allow"
-#   account_id = data.cloudflare_account.primary.account_id
+resource "cloudflare_zero_trust_access_identity_provider" "microsoft" {
+  name    = "Microsoft Entra"
+  zone_id = data.cloudflare_zone.zaridias.zone_id
+  type    = "azureAD"
+  config = {
+    client_id     = azuread_application.cloudflare.client_id
+    client_secret = azuread_application_password.cloudflare.value
+    directory_id  = data.azurerm_subscription.this.tenant_id
+    pkce_enabled  = true
+  }
+}
 
-#   include = [{
-#     login_method = {
-#       id = cloudflare_zero_trust_access_identity_provider.github.id
-#     }
-#   }]
-# }
+resource "cloudflare_zero_trust_access_policy" "warp_allow" {
+  name       = "Warp Identity Allow"
+  decision   = "allow"
+  account_id = data.cloudflare_account.primary.account_id
 
-# resource "cloudflare_zero_trust_access_application" "warp" {
-#   name                      = "WARP Enrollment"
-#   type                      = "warp"
-#   account_id                = data.cloudflare_account.primary.account_id
-#   auto_redirect_to_identity = true
-#   allowed_idps = [
-#     cloudflare_zero_trust_access_identity_provider.github.id
-#   ]
-#   policies = [{
-#     id         = cloudflare_zero_trust_access_policy.warp_allow.id
-#     precedence = 1
-#   }]
-# }
+  include = [{
+    login_method = {
+      id = cloudflare_zero_trust_access_identity_provider.microsoft.id
+    }
+  }]
+}
+
+resource "cloudflare_zero_trust_access_application" "warp" {
+  name                      = "WARP Identity Enrollment"
+  type                      = "warp"
+  account_id                = data.cloudflare_account.primary.account_id
+  auto_redirect_to_identity = true
+  allowed_idps = [
+    cloudflare_zero_trust_access_identity_provider.microsoft.id
+  ]
+  policies = [{
+    id         = cloudflare_zero_trust_access_policy.warp_allow.id
+    precedence = 1
+  }]
+}
 
 resource "cloudflare_zero_trust_device_default_profile" "zaridias" {
   account_id           = data.cloudflare_account.primary.account_id
@@ -289,8 +338,11 @@ resource "cloudflare_zero_trust_gateway_settings" "default" {
     activity_log = {
       enabled = true
     }
+    inspection = {
+      mode = "dynamic"
+    }
     tls_decrypt = {
-      enabled = false
+      enabled = true
     }
     certificate = {
       id = cloudflare_zero_trust_gateway_certificate.default.id
@@ -301,4 +353,17 @@ resource "cloudflare_zero_trust_gateway_settings" "default" {
 resource "cloudflare_zero_trust_device_default_profile_certificates" "default" {
   zone_id = data.cloudflare_zone.zaridias.zone_id
   enabled = true
+}
+
+resource "cloudflare_zero_trust_tunnel_cloudflared" "azure_cloud_network" {
+  name       = "azure"
+  account_id = data.cloudflare_account.primary.account_id
+  config_src = "cloudflare"
+}
+
+resource "cloudflare_zero_trust_tunnel_cloudflared_route" "cloud_vnet" {
+  account_id         = data.cloudflare_account.primary.account_id
+  virtual_network_id = cloudflare_zero_trust_tunnel_cloudflared_virtual_network.cloud.id
+  tunnel_id          = cloudflare_zero_trust_tunnel_cloudflared.azure_cloud_network.id
+  network            = tolist(module.avm-res-network-virtualnetwork.address_spaces)[0]
 }
