@@ -117,7 +117,7 @@ resource "azurerm_network_security_group" "zero_trust" {
 }
 
 module "avm-res-network-virtualnetwork" {
-  source = "Azure/avm-res-network-virtualnetwork/azurerm"
+  source  = "Azure/avm-res-network-virtualnetwork/azurerm"
   version = "0.23.0"
 
   name          = "vnet"
@@ -128,7 +128,7 @@ module "avm-res-network-virtualnetwork" {
   subnets = {
     zerotrust = {
       name                            = "vnnet_zerotrust"
-      address_prefixes                = [cidrsubnet(local.network, 8, 0)]
+      address_prefix                  = cidrsubnet(local.network, 8, 0)
       default_outbound_access_enabled = false
       network_security_group = {
         id = azurerm_network_security_group.zero_trust.id
