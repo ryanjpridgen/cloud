@@ -28,6 +28,10 @@ provider "azurerm" {
   features {}
 }
 
+locals {
+  network = "10.0.0.0/16"
+}
+
 data "cloudflare_account" "primary" {
   filter = {
     name = "ryanjpridgen"
@@ -44,6 +48,93 @@ data "cloudflare_zone" "zaridias" {
 }
 
 data "azuread_client_config" "current" {}
+
+resource "azurerm_resource_group" "network" {
+  name     = "network"
+  location = "East US"
+}
+
+resource "azurerm_network_security_group" "zero_trust" {
+  name                = "zerotrust"
+  location            = azurerm_resource_group.network.location
+  resource_group_name = azurerm_resource_group.this.name
+
+  dynamic "security_rule" {
+    for_each = ["udp", "tcp"]
+    content {
+      name   = "${security_rule.value}AllowCloudflare"
+      access = "Allow"
+      destination_address_prefixes = [
+        "198.41.218.1/32",
+        "198.41.218.2/32",
+        "198.41.218.3/32",
+        "198.41.218.4/32",
+        "198.41.218.5/32",
+        "198.41.218.6/32",
+        "198.41.218.7/32",
+        "198.41.218.8/32",
+        "198.41.218.9/32",
+        "198.41.218.10/32",
+        "198.41.219.1/32",
+        "198.41.219.2/32",
+        "198.41.219.3/32",
+        "198.41.219.4/32",
+        "198.41.219.5/32",
+        "198.41.219.6/32",
+        "198.41.219.7/32",
+        "198.41.219.8/32",
+        "198.41.219.9/32",
+        "198.41.219.10/32",
+        "2606:4700:a1::1/128",
+        "2606:4700:a1::2/128",
+        "2606:4700:a1::3/128",
+        "2606:4700:a1::4/128",
+        "2606:4700:a1::5/128",
+        "2606:4700:a1::6/128",
+        "2606:4700:a1::7/128",
+        "2606:4700:a1::8/128",
+        "2606:4700:a1::9/128",
+        "2606:4700:a1::10/128",
+        "2606:4700:a9::1/128",
+        "2606:4700:a9::2/128",
+        "2606:4700:a9::3/128",
+        "2606:4700:a9::4/128",
+        "2606:4700:a9::5/128",
+        "2606:4700:a9::6/128",
+        "2606:4700:a9::7/128",
+        "2606:4700:a9::8/128",
+        "2606:4700:a9::9/128",
+        "2606:4700:a9::10/128"
+      ]
+      destination_port_range = "7844"
+      direction              = "Outbound"
+      priority               = 100
+      protocol               = security_rule.value
+      source_address_prefix  = "VirtualNetwork"
+      source_port_range      = "*"
+    }
+  }
+}
+
+module "vnet" {
+  source = "Azure/avm-res-network-virtualnetwork/azurerm"
+
+  name          = "vnet"
+  parent_id     = azurerm_resource_group.network.id
+  location      = azurerm_resource_group.network.location
+  address_space = [local.network]
+
+  subnets = {
+    zerotrust = {
+      name                            = "vnnet_zerotrust"
+      address_prefixes                = [cidrsubnet(local.network, 8, 0)]
+      default_outbound_access_enabled = false
+      network_security_group = {
+        id = azurerm_network_security_group.zero_trust.id
+      }
+    }
+  }
+}
 
 resource "cloudflare_zone_setting" "ssl" {
   zone_id    = data.cloudflare_zone.zaridias.zone_id
