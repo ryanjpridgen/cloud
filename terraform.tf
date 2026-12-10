@@ -123,13 +123,6 @@ resource "cloudflare_zero_trust_device_default_profile" "zaridias" {
   enable_netbt         = false
 }
 
-resource "cloudflare_zero_trust_device_subnet" "default" {
-  account_id         = data.cloudflare_account.primary.account_id
-  name               = "Azure"
-  network            = "172.16.0.0/16"
-  is_default_network = true
-}
-
 resource "cloudflare_zero_trust_device_settings" "default" {
   account_id                            = data.cloudflare_account.primary.account_id
   disable_for_time                      = 0
