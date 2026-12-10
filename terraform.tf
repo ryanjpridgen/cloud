@@ -134,6 +134,11 @@ module "avm-res-network-virtualnetwork" {
         id = azurerm_network_security_group.zero_trust.id
       }
     }
+    subnet2 = {
+      name                            = "vnnet_subnet2"
+      address_prefix                  = cidrsubnet(local.network, 8, 1)
+      default_outbound_access_enabled = false
+    }
   }
 }
 
