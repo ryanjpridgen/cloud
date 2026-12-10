@@ -4,6 +4,10 @@ terraform {
       source  = "cloudflare/cloudflare"
       version = "~> 5"
     }
+    azapi = {
+      source  = "azure/azapi"
+      version = "~> 2.14.0"
+    }
     azuread = {
       source  = "hashicorp/azuread"
       version = "~> 3"
@@ -49,9 +53,28 @@ data "cloudflare_zone" "zaridias" {
 
 data "azuread_client_config" "current" {}
 
+data "azurerm_subscription" "this" {}
+
 resource "azurerm_resource_group" "network" {
   name     = "network"
   location = "East US"
+}
+
+resource "azurerm_network_manager" "network" {
+  name                = "avnm-network"
+  location            = azurerm_resource_group.network.location
+  resource_group_name = azurerm_resource_group.network.name
+  scope {
+    subscription_ids = [data.azurerm_subscription.this.id]
+  }
+  scope_accesses = ["Connectivity", "SecurityAdmin"]
+}
+
+resource "azurerm_network_manager_ipam_pool" "network" {
+  name               = "ip-pool-network"
+  location           = azurerm_resource_group.network.location
+  network_manager_id = azurerm_network_manager.network.id
+  address_prefixes   = ["10.0.0.0/8"]
 }
 
 resource "azurerm_network_security_group" "zero_trust" {
@@ -118,26 +141,27 @@ resource "azurerm_network_security_group" "zero_trust" {
 
 module "avm-res-network-virtualnetwork" {
   source  = "Azure/avm-res-network-virtualnetwork/azurerm"
-  version = "0.22.3"
+  version = "0.23.0"
 
-  name          = "vnet"
-  parent_id     = azurerm_resource_group.network.id
-  location      = azurerm_resource_group.network.location
-  address_space = [local.network]
+  name      = "vnet"
+  parent_id = azurerm_resource_group.network.id
+  location  = azurerm_resource_group.network.location
+  ipam_pools = [{
+    id                     = azurerm_network_manager_ipam_pool.network.id
+    number_of_ip_addresses = 256
+  }]
 
   subnets = {
     zerotrust = {
-      name                            = "vnnet_zerotrust"
-      address_prefix                  = cidrsubnet(local.network, 8, 0)
+      name = "vnnet_zerotrust"
       default_outbound_access_enabled = false
+      ipam_pools = [{
+        pool_id                = azurerm_network_manager_ipam_pool.network.id
+        number_of_ip_addresses = 16
+      }]
       network_security_group = {
         id = azurerm_network_security_group.zero_trust.id
       }
-    }
-    subnet2 = {
-      name                            = "vnnet_subnet2"
-      address_prefix                  = cidrsubnet(local.network, 8, 1)
-      default_outbound_access_enabled = false
     }
   }
 }
