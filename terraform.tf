@@ -26,6 +26,8 @@ terraform {
   required_version = "~> 1.17.0"
 }
 
+provider "random" {}
+
 provider "cloudflare" {}
 
 provider "azuread" {}
@@ -262,6 +264,13 @@ resource "cloudflare_zero_trust_organization" "zaridias" {
   is_ui_read_only           = true
 }
 
+resource "cloudflare_zero_trust_tunnel_cloudflared_virtual_network" "cloud" {
+  name               = "cloud"
+  account_id         = data.cloudflare_account.primary.account_id
+  comment            = "Cloud VNet"
+  is_default_network = false
+}
+
 resource "cloudflare_zero_trust_access_identity_provider" "microsoft" {
   name    = "Microsoft Entra"
   zone_id = data.cloudflare_zone.zaridias.zone_id
@@ -270,7 +279,7 @@ resource "cloudflare_zero_trust_access_identity_provider" "microsoft" {
     client_id     = azuread_application.cloudflare.client_id
     client_secret = azuread_application_password.cloudflare.value
     directory_id  = data.azurerm_subscription.this.tenant_id
-    pkce_enabled = true
+    pkce_enabled  = true
   }
 }
 
@@ -346,8 +355,15 @@ resource "cloudflare_zero_trust_device_default_profile_certificates" "default" {
   enabled = true
 }
 
-resource "cloudflare_zero_trust_device_subnet" "cloud" {
-  name       = "cloud-virtual-network"
+resource "cloudflare_zero_trust_tunnel_cloudflared" "azure_cloud_network" {
+  name       = "azure"
   account_id = data.cloudflare_account.primary.account_id
-  network    = tolist(module.avm-res-network-virtualnetwork.address_spaces)[0]
+  config_src = "cloudflare"
+}
+
+resource "cloudflare_zero_trust_tunnel_cloudflared_route" "cloud_vnet" {
+  account_id         = data.cloudflare_account.primary.account_id
+  virtual_network_id = cloudflare_zero_trust_tunnel_cloudflared_virtual_network.cloud.id
+  tunnel_id          = cloudflare_zero_trust_tunnel_cloudflared.azure_cloud_network.id
+  network            = tolist(module.avm-res-network-virtualnetwork.address_spaces)[0]
 }
