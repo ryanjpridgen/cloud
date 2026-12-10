@@ -60,7 +60,7 @@ resource "azurerm_network_security_group" "zero_trust" {
   resource_group_name = azurerm_resource_group.network.name
 
   dynamic "security_rule" {
-    for_each = ["udp", "tcp"]
+    for_each = ["Udp", "Tcp"]
     content {
       name   = "${security_rule.value}AllowCloudflare"
       access = "Allow"
@@ -116,9 +116,9 @@ resource "azurerm_network_security_group" "zero_trust" {
   }
 }
 
-module "vnet" {
+module "avm-res-network-virtualnetwork" {
   source = "Azure/avm-res-network-virtualnetwork/azurerm"
-  version = ">= 0.23.0"
+  version = "0.23.0"
 
   name          = "vnet"
   parent_id     = azurerm_resource_group.network.id
