@@ -186,6 +186,7 @@ resource "cloudflare_zero_trust_gateway_settings" "default" {
   }
 }
 
+
 resource "cloudflare_zero_trust_device_default_profile_certificates" "default" {
   zone_id = data.cloudflare_zone.zaridias.zone_id
   enabled = true
