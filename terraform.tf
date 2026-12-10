@@ -34,10 +34,6 @@ provider "azurerm" {
   features {}
 }
 
-locals {
-  network = "10.0.0.0/16"
-}
-
 data "cloudflare_account" "primary" {
   filter = {
     name = "ryanjpridgen"
@@ -87,7 +83,7 @@ resource "azurerm_network_security_group" "zero_trust" {
   dynamic "security_rule" {
     for_each = ["Udp", "Tcp"]
     content {
-      name   = "${security_rule.value}AllowCloudflare"
+      name   = "${security_rule.value}AllowCloudflareIPv4"
       access = "Allow"
       destination_address_prefixes = [
         "198.41.218.1/32",
@@ -134,6 +130,42 @@ resource "azurerm_network_security_group" "zero_trust" {
       destination_port_range = "7844"
       direction              = "Outbound"
       priority               = 100
+      protocol               = security_rule.value
+      source_address_prefix  = "VirtualNetwork"
+      source_port_range      = "*"
+    }
+  }
+
+  dynamic "security_rule" {
+    for_each = ["Udp", "Tcp"]
+    content {
+      name   = "${security_rule.value}AllowCloudflareIPv6"
+      access = "Allow"
+      destination_address_prefixes = [
+        "2606:4700:a1::1/128",
+        "2606:4700:a1::2/128",
+        "2606:4700:a1::3/128",
+        "2606:4700:a1::4/128",
+        "2606:4700:a1::5/128",
+        "2606:4700:a1::6/128",
+        "2606:4700:a1::7/128",
+        "2606:4700:a1::8/128",
+        "2606:4700:a1::9/128",
+        "2606:4700:a1::10/128",
+        "2606:4700:a9::1/128",
+        "2606:4700:a9::2/128",
+        "2606:4700:a9::3/128",
+        "2606:4700:a9::4/128",
+        "2606:4700:a9::5/128",
+        "2606:4700:a9::6/128",
+        "2606:4700:a9::7/128",
+        "2606:4700:a9::8/128",
+        "2606:4700:a9::9/128",
+        "2606:4700:a9::10/128"
+      ]
+      destination_port_range = "7844"
+      direction              = "Outbound"
+      priority               = 110
       protocol               = security_rule.value
       source_address_prefix  = "VirtualNetwork"
       source_port_range      = "*"
