@@ -57,6 +57,7 @@ data "azuread_application_published_app_ids" "well_known" {}
 
 locals {
   microsoftGraphClientId = data.azuread_application_published_app_ids.well_known.result["MicrosoftGraph"]
+  microsoftGraphOauthIds = data.azuread_service_principal.msgraph.oauth2_permission_scope_ids
 }
 
 data "azuread_service_principal" "msgraph" {
@@ -75,7 +76,13 @@ resource "azuread_application_api_access" "cloudflare" {
   application_id = azuread_application.cloudflare.id
   api_client_id  = local.microsoftGraphClientId
   scope_ids = [
-    data.azuread_service_principal.msgraph.oauth2_permission_scope_ids["email"]
+    local.microsoftGraphOauthIds["email"],
+    local.microsoftGraphOauthIds["offline_access"],
+    local.microsoftGraphOauthIds["openid"],
+    local.microsoftGraphOauthIds["profile"],
+    local.microsoftGraphOauthIds["User.Read"],
+    local.microsoftGraphOauthIds["Directory.Read.All"],
+    local.microsoftGraphOauthIds["GroupMember.Read.All"]
   ]
 }
 
