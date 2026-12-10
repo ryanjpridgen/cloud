@@ -1,14 +1,9 @@
 terraform {
-  backend "azurerm" {
-    use_oidc         = true
-    use_azuread_auth = true
-  }
-
   required_providers {
-    # cloudflare = {
-    #   source  = "cloudflare/cloudflare"
-    #   version = "~> 5"
-    # }
+    cloudflare = {
+      source  = "cloudflare/cloudflare"
+      version = "~> 5"
+    }
     azuread = {
       source  = "hashicorp/azuread"
       version = "~> 3"
@@ -18,9 +13,14 @@ terraform {
       version = "~> 5"
     }
   }
+
+  backend "azurerm" {
+    use_oidc         = true
+    use_azuread_auth = true
+  }
 }
 
-# provider "cloudflare" {}
+provider "cloudflare" {}
 
 provider "azuread" {}
 
