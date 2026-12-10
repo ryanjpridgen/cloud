@@ -53,6 +53,32 @@ data "azuread_client_config" "current" {}
 
 data "azurerm_subscription" "this" {}
 
+data "azuread_application_published_app_ids" "well_known" {}
+
+locals {
+  microsoftGraphClientId = data.azuread_application_published_app_ids.well_known.result["MicrosoftGraph"]
+}
+
+data "azuread_service_principal" "msgraph" {
+  client_id = local.microsoftGraphClientId
+}
+
+resource "azuread_application" "cloudflare" {
+  display_name = "Cloudflare Zero Trust"
+
+  web {
+    redirect_uris = ["https://${cloudflare_zero_trust_organization.zaridias.auth_domain}/cdn-cgi/access/callback"]
+  }
+}
+
+resource "azuread_application_api_access" "cloudflare" {
+  application_id = azuread_application.cloudflare.id
+  api_client_id  = local.microsoftGraphClientId
+  scope_ids = [
+    data.azuread_service_principal.msgraph.oauth2_permission_scope_ids["email"]
+  ]
+}
+
 resource "azurerm_resource_group" "network" {
   name     = "network"
   location = "East US"
@@ -153,15 +179,15 @@ resource "azurerm_network_security_group" "zero_trust" {
   }
 
   security_rule {
-    name = "OutboundInternetDeny"
-    access = "Deny"
-    direction = "Outbound"
-    protocol = "*"
+    name                       = "OutboundInternetDeny"
+    access                     = "Deny"
+    direction                  = "Outbound"
+    protocol                   = "*"
     destination_address_prefix = "Internet"
-    destination_port_range = "*"
-    source_address_prefix = "*"
-    source_port_range = "*"
-    priority = 4096
+    destination_port_range     = "*"
+    source_address_prefix      = "*"
+    source_port_range          = "*"
+    priority                   = 4096
   }
 }
 
@@ -179,7 +205,7 @@ module "avm-res-network-virtualnetwork" {
 
   subnets = {
     zerotrust = {
-      name = "vnnet_zerotrust"
+      name                            = "vnnet_zerotrust"
       default_outbound_access_enabled = false
       ipam_pools = [{
         pool_id                = azurerm_network_manager_ipam_pool.network.id
@@ -305,7 +331,7 @@ resource "cloudflare_zero_trust_device_default_profile_certificates" "default" {
 }
 
 resource "cloudflare_zero_trust_device_subnet" "cloud" {
-  name = "cloud-virtual-network"
+  name       = "cloud-virtual-network"
   account_id = data.cloudflare_account.primary.account_id
-  network = tolist(module.avm-res-network-virtualnetwork.address_spaces)[0]
+  network    = tolist(module.avm-res-network-virtualnetwork.address_spaces)[0]
 }
