@@ -145,7 +145,7 @@ resource "azurerm_network_security_group" "zero_trust" {
       ]
       destination_port_range = "7844"
       direction              = "Outbound"
-      priority               = 110
+      priority               = 200
       protocol               = security_rule.value
       source_address_prefix  = "VirtualNetwork"
       source_port_range      = "*"
