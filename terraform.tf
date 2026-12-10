@@ -151,6 +151,17 @@ resource "azurerm_network_security_group" "zero_trust" {
       source_port_range      = "*"
     }
   }
+
+  security_rule {
+    name = "OutboundInternetDeny"
+    access = "Deny"
+    protocol = "*"
+    destination_address_prefix = "Internet"
+    destination_port_range = "*"
+    source_address_prefix = "*"
+    source_port_range = "*"
+    priority = 64000
+  }
 }
 
 module "avm-res-network-virtualnetwork" {
