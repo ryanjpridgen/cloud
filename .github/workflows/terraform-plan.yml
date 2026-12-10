@@ -40,7 +40,6 @@ jobs:
       - name: Initialize Terraform with Azure Blob state
         env:
           ARM_ACCESS_KEY: ${{ secrets.ARM_ACCESS_KEY }}
-          TFSTATE_CONTAINER: ${{ github.event.pull_request.number }}
         run: >-
           terraform init -input=false
           -backend-config="resource_group_name=$TFSTATE_RESOURCE_GROUP"
