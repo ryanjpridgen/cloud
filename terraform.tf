@@ -45,29 +45,6 @@ provider "azurerm" {
 
 data "azuread_client_config" "current" {}
 
-resource "azuread_application" "test" {
-  display_name = "test"
-  owners       = [data.azuread_client_config.current.object_id]
-}
-
-resource "azuread_service_principal" "test" {
-  client_id                    = azuread_application.test.client_id
-  app_role_assignment_required = false
-  owners                       = [data.azuread_client_config.current.object_id]
-}
-
-resource "azurerm_resource_group" "test" {
-  name     = "zaridias-rg-test"
-  location = "East US 2"
-}
-
-resource "azurerm_role_assignment" "test" {
-  scope                = azurerm_resource_group.test.id
-  role_definition_name = "Contributor"
-  principal_id         = azuread_service_principal.test.object_id
-  principal_type       = "ServicePrincipal"
-}
-
 # resource "cloudflare_zone_setting" "ssl" {
 #   zone_id    = data.cloudflare_zone.zaridias.zone_id
 #   setting_id = "ssl"
