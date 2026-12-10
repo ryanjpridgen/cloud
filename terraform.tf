@@ -178,7 +178,7 @@ resource "cloudflare_zero_trust_gateway_settings" "default" {
       enabled = true
     }
     tls_decrypt = {
-      enabled = true
+      enabled = false
     }
     certificate = {
       id = cloudflare_zero_trust_gateway_certificate.default.id
