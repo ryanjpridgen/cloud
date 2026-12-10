@@ -43,6 +43,8 @@ jobs:
           subscription-id: ${{ env.ARM_SUBSCRIPTION_ID }}
 
       - name: Initialize Terraform with Azure Blob state
+        env:
+          ARM_ACCESS_KEY: ${{ secrets.ARM_ACCESS_KEY }}
         run: >-
           terraform init -input=false
           -backend-config="resource_group_name=$TFSTATE_RESOURCE_GROUP"
