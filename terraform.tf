@@ -118,7 +118,7 @@ resource "azurerm_network_security_group" "zero_trust" {
 
 module "avm-res-network-virtualnetwork" {
   source  = "Azure/avm-res-network-virtualnetwork/azurerm"
-  version = "0.23.0"
+  version = "0.22.3"
 
   name          = "vnet"
   parent_id     = azurerm_resource_group.network.id
