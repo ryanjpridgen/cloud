@@ -33,7 +33,7 @@ jobs:
       - name: Install Terraform
         uses: hashicorp/setup-terraform@v3
         with:
-          terraform_version: 1.10.5
+          terraform_version: 1.17.3
 
       - name: Sign in to Azure with OIDC
         uses: azure/login@v2

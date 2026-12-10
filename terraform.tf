@@ -22,6 +22,8 @@ terraform {
     use_oidc         = true
     use_azuread_auth = true
   }
+
+  required_version = "~> 1.17.0"
 }
 
 provider "cloudflare" {}
