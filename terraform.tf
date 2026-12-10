@@ -302,3 +302,9 @@ resource "cloudflare_zero_trust_device_default_profile_certificates" "default" {
   zone_id = data.cloudflare_zone.zaridias.zone_id
   enabled = true
 }
+
+resource "cloudflare_zero_trust_device_subnet" "cloud" {
+  name = "cloud-virtual-network"
+  account_id = data.cloudflare_account.primary.account_id
+  network = tolist(module.avm-res-network-virtualnetwork.address_spaces)[0]
+}
