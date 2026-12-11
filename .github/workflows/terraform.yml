@@ -57,10 +57,12 @@ jobs:
         env:
           ARM_ACCESS_KEY: ${{ secrets.ARM_ACCESS_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TF_VAR_cloudflared_tunnel_token_azure: ${{ secrets.CLOUDFLARED_TUNNEL_TOKEN_AZURE }}
         run: terraform plan -input=false -out=tfplan
 
       - name: Apply Terraform plan
         env:
           ARM_ACCESS_KEY: ${{ secrets.ARM_ACCESS_KEY }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          TF_VAR_cloudflared_tunnel_token_azure: ${{ secrets.CLOUDFLARED_TUNNEL_TOKEN_AZURE }}
         run: terraform apply -input=false -auto-approve tfplan

@@ -364,11 +364,6 @@ resource "cloudflare_zero_trust_tunnel_cloudflared" "azure_cloud_network" {
   config_src = "cloudflare"
 }
 
-data "cloudflare_zero_trust_tunnel_warp_connector_token" "azure_cloud_network" {
-  tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.azure_cloud_network.id
-  account_id = data.cloudflare_account.primary.account_id
-}
-
 resource "cloudflare_zero_trust_tunnel_cloudflared_route" "cloud_vnet" {
   account_id         = data.cloudflare_account.primary.account_id
   virtual_network_id = cloudflare_zero_trust_tunnel_cloudflared_virtual_network.cloud.id
@@ -427,7 +422,7 @@ module "virtual_machine" {
       location = azurerm_resource_group.network.location
       script_source = {
         script = templatefile("./scripts/install-tunnel.tftpl", {
-          tunnel_token = data.cloudflare_zero_trust_tunnel_warp_connector_token.azure_cloud_network.token
+          tunnel_token = var.cloudflared_tunnel_token_azure
         })
       }
     }
