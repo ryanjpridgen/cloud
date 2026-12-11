@@ -488,6 +488,7 @@ resource "cloudflare_zero_trust_access_application" "warp" {
 resource "cloudflare_zero_trust_device_default_profile" "zaridias" {
   account_id           = data.cloudflare_account.primary.account_id
   tunnel_protocol      = "masque"
+  exclude              = []
   allowed_to_leave     = false
   switch_locked        = true
   uninstall_protection = true
