@@ -382,6 +382,7 @@ module "virtual_machine" {
 
   os_type  = "Linux"
   sku_size = "Standard_B2ats_v2"
+  encryption_at_host_enabled = false
 
   account_credentials = {
     admin_credentials = {
