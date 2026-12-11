@@ -191,6 +191,21 @@ resource "azurerm_network_security_group" "zero_trust" {
     }
   }
 
+  dynamic "security_rule" {
+    for_each = ["Udp", "Tcp"]
+    content {
+      name                       = "OutboundInternet${security_rule.value}Allow"
+      access                     = "Allow"
+      direction                  = "Outbound"
+      protocol                   = security_rule.value
+      destination_address_prefix = "Internet"
+      destination_port_range     = "53,80,443"
+      source_address_prefix      = "VirtualNetwork"
+      source_port_range          = "*"
+      priority                   = 500
+    }
+  }
+
   security_rule {
     name                       = "OutboundInternetDeny"
     access                     = "Deny"
