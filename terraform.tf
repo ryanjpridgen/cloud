@@ -364,9 +364,72 @@ resource "cloudflare_zero_trust_tunnel_cloudflared" "azure_cloud_network" {
   config_src = "cloudflare"
 }
 
+data "cloudflare_zero_trust_tunnel_warp_connector_token" "azure_cloud_network" {
+  tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.azure_cloud_network.id
+  account_id = data.cloudflare_account.primary.account_id
+}
+
 resource "cloudflare_zero_trust_tunnel_cloudflared_route" "cloud_vnet" {
   account_id         = data.cloudflare_account.primary.account_id
   virtual_network_id = cloudflare_zero_trust_tunnel_cloudflared_virtual_network.cloud.id
   tunnel_id          = cloudflare_zero_trust_tunnel_cloudflared.azure_cloud_network.id
   network            = tolist(module.avm-res-network-virtualnetwork.address_spaces)[0]
+}
+
+module "virtual_machine" {
+  source  = "Azure/avm-res-compute-virtualmachine/azurerm"
+  version = "~> 0.22"
+
+  name                = "cloudflare-cloud-network"
+  location            = azurerm_resource_group.network.location
+  resource_group_name = azurerm_resource_group.network.name
+  zone                = "1"
+
+  os_type  = "Linux"
+  sku_size = "Standard_B2ats_v2"
+
+  account_credentials = {
+    admin_credentials = {
+      username                           = "ryan"
+      ssh_keys                           = [var.ssh_public_key]
+      generate_admin_password_or_ssh_key = false
+    }
+  }
+
+  source_image_reference = {
+    publisher = "Canonical"
+    offer     = "ubuntu-24_04-lts"
+    sku       = "server"
+    version   = "latest"
+  }
+
+  os_disk = {
+    caching              = "ReadWrite"
+    storage_account_type = "Standard_LRS"
+    disk_size_gb         = 30
+  }
+
+  network_interfaces = {
+    primary = {
+      name = "nic-vm-cloudflared-cloud-network"
+      ip_configurations = {
+        primary = {
+          name                          = "ipconfig1"
+          private_ip_subnet_resource_id =  module.avm-res-network-virtualnetwork.subnets["zerotrust"].resource_id
+        }
+      }
+    }
+  }
+
+  run_commands = {
+    bootstrap = {
+      name     = "cloudflared-tunnel-install"
+      location = azurerm_resource_group.network.location
+      script_source = {
+        script = templatefile("./scripts/install-tunnel.tftpl", {
+          tunnel_token = data.cloudflare_zero_trust_tunnel_warp_connector_token.azure_cloud_network.token
+        })
+      }
+    }
+  }
 }
