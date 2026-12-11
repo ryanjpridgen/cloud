@@ -450,7 +450,7 @@ module "virtual_machine" {
 
   run_commands = {
     install_cloudflared = {
-      name     = "install-cloudflared"
+      name     = "install-cloudflared-001"
       location = azurerm_resource_group.network.location
       script_source = {
         script = <<-EOF
@@ -461,7 +461,6 @@ module "virtual_machine" {
 
           dpkg -i /tmp/cloudflared.deb
           rm -f /tmp/cloudflared.deb
-
           cloudflared service install "$${TUNNEL_TOKEN}"
         EOF
       }
