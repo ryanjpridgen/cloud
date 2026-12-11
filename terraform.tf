@@ -312,7 +312,7 @@ resource "azurerm_network_security_group" "seguridad_escritorio" {
     protocol                   = "Tcp"
     destination_address_prefix = "VirtualNetwork"
     destination_port_range     = "3389"
-    source_address_prefix      = module.avm-res-network-virtualnetwork.subnets["zerotrust"].address_prefixes[0]
+    source_address_prefix      = "VirtualNetwork"
     source_port_range          = "*"
     priority                   = 100
   }
