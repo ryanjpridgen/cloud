@@ -300,6 +300,75 @@ resource "azurerm_network_security_group" "zero_trust" {
   }
 }
 
+resource "azurerm_network_security_group" "seguridad_escritorio" {
+  name                = "nsg-escritorio"
+  location            = azurerm_resource_group.network.location
+  resource_group_name = azurerm_resource_group.network.name
+
+  security_rule {
+    name                       = "RDP"
+    access                     = "Allow"
+    direction                  = "Inbound"
+    protocol                   = "Tcp"
+    destination_address_prefix = "VirtualNetwork"
+    destination_port_range     = "3389"
+    source_address_prefix      = module.avm-res-network-virtualnetwork.subnets["zerotrust"].address_prefixes[0]
+    source_port_range          = "*"
+    priority                   = 100
+  }
+
+  dynamic "security_rule" {
+    for_each = ["Udp", "Tcp"]
+    content {
+      name                       = "OutboundHTTPS${security_rule.value}Allow"
+      access                     = "Allow"
+      direction                  = "Outbound"
+      protocol                   = security_rule.value
+      destination_address_prefix = "Internet"
+      destination_port_range     = "443"
+      source_address_prefix      = "VirtualNetwork"
+      source_port_range          = "*"
+      priority                   = security_rule.value == "Tcp" ? 200 : 250
+    }
+  }
+
+  security_rule {
+    name                       = "OutboundHTTPAllow"
+    access                     = "Allow"
+    direction                  = "Outbound"
+    protocol                   = "Tcp"
+    destination_address_prefix = "Internet"
+    destination_port_range     = "80"
+    source_address_prefix      = "VirtualNetwork"
+    source_port_range          = "*"
+    priority                   = 300
+  }
+
+  security_rule {
+    name                       = "OutboundDNSAllow"
+    access                     = "Allow"
+    direction                  = "Outbound"
+    protocol                   = "Udp"
+    destination_address_prefix = "Internet"
+    destination_port_range     = "53"
+    source_address_prefix      = "VirtualNetwork"
+    source_port_range          = "*"
+    priority                   = 400
+  }
+
+  security_rule {
+    name                       = "OutboundInternetDeny"
+    access                     = "Deny"
+    direction                  = "Outbound"
+    protocol                   = "*"
+    destination_address_prefix = "Internet"
+    destination_port_range     = "*"
+    source_address_prefix      = "*"
+    source_port_range          = "*"
+    priority                   = 4096
+  }
+}
+
 module "avm-res-network-virtualnetwork" {
   source  = "Azure/avm-res-network-virtualnetwork/azurerm"
   version = "0.23.0"
@@ -322,6 +391,17 @@ module "avm-res-network-virtualnetwork" {
       }]
       network_security_group = {
         id = azurerm_network_security_group.zero_trust.id
+      }
+    }
+    escritorio = {
+      name                            = "vnet-subnet2-escritorio"
+      default_outbound_access_enabled = false
+      ipam_pools = [{
+        pool_id                = azurerm_network_manager_ipam_pool.network.id
+        number_of_ip_addresses = 4
+      }]
+      network_security_group = {
+        id = azurerm_network_security_group.seguridad_escritorio.id
       }
     }
   }
@@ -538,6 +618,81 @@ module "virtual_machine" {
         primary = {
           name                          = "ipconfig1"
           private_ip_subnet_resource_id = module.avm-res-network-virtualnetwork.subnets["zerotrust"].resource_id
+          public_ip_address_resource_id = azurerm_public_ip.zerotrust_tunnel.id
+        }
+      }
+    }
+  }
+}
+
+module "win11_vm" {
+  source  = "Azure/avm-res-compute-virtualmachine/azurerm"
+  version = "~> 0.22"
+
+  name                       = "vm-win11-pro-01"
+  location                   = azurerm_resource_group.network.location
+  resource_group_name        = azurerm_resource_group.network.name
+  encryption_at_host_enabled = false
+  os_type                    = "Windows"
+  sku_size                   = "Standard_D2as_v7" # Gen2 size recommended for Windows 11
+  zone                       = "1"
+
+  os_disk = {
+    caching              = "ReadWrite"
+    storage_account_type = "Premium_LRS"
+    disk_size_gb         = 127
+  }
+
+  # 1. Windows 11 Pro Image (24H2 or 25H2; 23H2 Pro reached end of support)
+  source_image_reference = {
+    publisher = "MicrosoftWindowsDesktop"
+    offer     = "windows-11"
+    sku       = "win11-24h2-pro"
+    version   = "latest"
+  }
+
+  # 2. Local credentials (required by Azure API for Windows)
+  # Leaving account_credentials empty {} tells AVM to auto-generate a random 
+  # password for default user 'azureadmin' so you don't have to manage one.
+  account_credentials = {}
+
+  # 3. Enable System-Assigned Managed Identity (required for Entra ID / RBAC login)
+  managed_identities = {
+    system_assigned = true
+  }
+
+  # 4. Install the Entra ID Login Extension for Windows
+  extensions = {
+    aad_login = {
+      name                       = "AADLoginForWindows"
+      publisher                  = "Microsoft.Azure.ActiveDirectory"
+      type                       = "AADLoginForWindows"
+      type_handler_version       = "2.2"
+      auto_upgrade_minor_version = true
+    }
+  }
+
+  # 6. Configure Daily Auto-Shutdown
+  shutdown_schedules = {
+    daily_shutdown = {
+      daily_recurrence_time = "1900" # 7:00 PM in HHmm format
+      timezone              = "Eastern Standard Time"
+      enabled               = true
+      notification_settings = {
+        enabled         = true
+        time_in_minutes = "30"
+        email           = "ryan@zaridias.com"
+      }
+    }
+  }
+
+  network_interfaces = {
+    primary = {
+      name = "nic-vm-escritorio"
+      ip_configurations = {
+        primary = {
+          name                          = "ipconfig1"
+          private_ip_subnet_resource_id = module.avm-res-network-virtualnetwork.subnets["escritorio"].resource_id
           public_ip_address_resource_id = azurerm_public_ip.zerotrust_tunnel.id
         }
       }
