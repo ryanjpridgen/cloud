@@ -380,8 +380,8 @@ module "virtual_machine" {
   resource_group_name = azurerm_resource_group.network.name
   zone                = "1"
 
-  os_type  = "Linux"
-  sku_size = "Standard_B2ats_v2"
+  os_type                    = "Linux"
+  sku_size                   = "Standard_F1as_v7"
   encryption_at_host_enabled = false
 
   account_credentials = {
@@ -411,7 +411,7 @@ module "virtual_machine" {
       ip_configurations = {
         primary = {
           name                          = "ipconfig1"
-          private_ip_subnet_resource_id =  module.avm-res-network-virtualnetwork.subnets["zerotrust"].resource_id
+          private_ip_subnet_resource_id = module.avm-res-network-virtualnetwork.subnets["zerotrust"].resource_id
         }
       }
     }
