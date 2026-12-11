@@ -107,6 +107,23 @@ resource "azurerm_network_manager" "network" {
   scope_accesses = ["Connectivity", "SecurityAdmin"]
 }
 
+resource "azurerm_public_ip_prefix" "network" {
+  name                = "cloud-network-public-ip"
+  location            = azurerm_resource_group.network.location
+  resource_group_name = azurerm_resource_group.network.name
+  prefix_length       = 24
+  sku                 = "Standard"
+}
+
+resource "azurerm_public_ip" "zerotrust_tunnel" {
+  name                = "cloudflare-cloud-tunnel-ip"
+  location            = azurerm_resource_group.network.location
+  resource_group_name = azurerm_resource_group.network.name
+  public_ip_prefix_id = azurerm_public_ip_prefix.network.id
+  allocation_method   = "Static"
+  sku                 = "Standard"
+}
+
 resource "azurerm_network_manager_ipam_pool" "network" {
   name               = "ip-pool-network"
   location           = azurerm_resource_group.network.location
@@ -482,6 +499,7 @@ module "virtual_machine" {
         primary = {
           name                          = "ipconfig1"
           private_ip_subnet_resource_id = module.avm-res-network-virtualnetwork.subnets["zerotrust"].resource_id
+          public_ip_address_resource_id = azurerm_public_ip.zerotrust_tunnel.id
         }
       }
     }
