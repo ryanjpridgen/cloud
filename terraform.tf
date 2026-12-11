@@ -142,6 +142,26 @@ resource "azurerm_network_security_group" "zero_trust" {
       name   = "${security_rule.value}AllowCloudflareIPv4"
       access = "Allow"
       destination_address_prefixes = [
+        "198.41.192.167/32",
+        "198.41.192.67/32",
+        "198.41.192.57/32",
+        "198.41.192.107/32",
+        "198.41.192.27/32",
+        "198.41.192.7/32",
+        "198.41.192.227/32",
+        "198.41.192.47/32",
+        "198.41.192.37/32",
+        "198.41.192.77/32",
+        "198.41.200.13/32",
+        "198.41.200.193/32",
+        "198.41.200.33/32",
+        "198.41.200.233/32",
+        "198.41.200.53/32",
+        "198.41.200.63/32",
+        "198.41.200.113/32",
+        "198.41.200.73/32",
+        "198.41.200.43/32",
+        "198.41.200.23/32",
         "198.41.218.1/32",
         "198.41.218.2/32",
         "198.41.218.3/32",
@@ -178,6 +198,26 @@ resource "azurerm_network_security_group" "zero_trust" {
       name   = "${security_rule.value}AllowCloudflareIPv6"
       access = "Allow"
       destination_address_prefixes = [
+        "2606:4700:a0::1/128",
+        "2606:4700:a0::2/128",
+        "2606:4700:a0::3/128",
+        "2606:4700:a0::4/128",
+        "2606:4700:a0::5/128",
+        "2606:4700:a0::6/128",
+        "2606:4700:a0::7/128",
+        "2606:4700:a0::8/128",
+        "2606:4700:a0::9/128",
+        "2606:4700:a0::10/128",
+        "2606:4700:a8::1/128",
+        "2606:4700:a8::2/128",
+        "2606:4700:a8::3/128",
+        "2606:4700:a8::4/128",
+        "2606:4700:a8::5/128",
+        "2606:4700:a8::6/128",
+        "2606:4700:a8::7/128",
+        "2606:4700:a8::8/128",
+        "2606:4700:a8::9/128",
+        "2606:4700:a8::10/128",
         "2606:4700:a1::1/128",
         "2606:4700:a1::2/128",
         "2606:4700:a1::3/128",
@@ -431,7 +471,7 @@ module "virtual_machine" {
   source  = "Azure/avm-res-compute-virtualmachine/azurerm"
   version = "~> 0.22"
 
-  name                = "cloudflare-cloud-vnet-tunnel"
+  name                = "cloudflare-cloud-tunnel"
   location            = azurerm_resource_group.network.location
   resource_group_name = azurerm_resource_group.network.name
   zone                = "1"
