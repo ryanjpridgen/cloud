@@ -338,6 +338,9 @@ resource "cloudflare_zero_trust_gateway_settings" "default" {
     activity_log = {
       enabled = true
     }
+    protocol_detection = {
+      enabled = true
+    }
     inspection = {
       mode = "dynamic"
     }
