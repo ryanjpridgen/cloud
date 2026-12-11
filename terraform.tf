@@ -199,7 +199,7 @@ resource "azurerm_network_security_group" "zero_trust" {
       direction                  = "Outbound"
       protocol                   = security_rule.value
       destination_address_prefix = "Internet"
-      destination_port_range     = "53,80,443"
+      destination_port_range     = "53-80-443"
       source_address_prefix      = "VirtualNetwork"
       source_port_range          = "*"
       priority                   = 500
@@ -390,7 +390,7 @@ module "virtual_machine" {
   source  = "Azure/avm-res-compute-virtualmachine/azurerm"
   version = "~> 0.22"
 
-  name                = "cloudflare-vnet-tunnel"
+  name                = "cloudflare-cloud-vnet-tunnel"
   location            = azurerm_resource_group.network.location
   resource_group_name = azurerm_resource_group.network.name
   zone                = "1"
