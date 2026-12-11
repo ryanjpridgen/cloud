@@ -7,3 +7,8 @@ variable "cloudflared_tunnel_token_azure" {
   sensitive = true
   default   = "."
 }
+
+variable "cloudflared_release" {
+  type    = string
+  default = "https://github.com/cloudflare/cloudflared/releases/download/2026.12.0/cloudflared-linux-amd64.deb"
+}

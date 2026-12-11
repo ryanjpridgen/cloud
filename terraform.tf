@@ -431,6 +431,37 @@ module "virtual_machine" {
     }
   }
 
+  run_commands = {
+    install_cloudflared = {
+      name     = "install-cloudflared"
+      location = azurerm_resource_group.network.location
+      script_source = {
+        script = <<-EOF
+          #!/usr/bin/env bash
+          set -euo pipefail
+
+          curl -fsSL "${var.cloudflared_release}" -o /tmp/cloudflared.deb
+
+          dpkg -i /tmp/cloudflared.deb
+          rm -f /tmp/cloudflared.deb
+
+          cloudflared service install "$${TUNNEL_TOKEN}"
+        EOF
+      }
+    }
+  }
+
+  run_commands_secrets = {
+    install_cloudflared = {
+      protected_parameters = {
+        tunnel_token = {
+          name  = "TUNNEL_TOKEN"
+          value = var.cloudflared_tunnel_token_azure
+        }
+      }
+    }
+  }
+
   source_image_reference = {
     publisher = "Canonical"
     offer     = "ubuntu-24_04-lts"
@@ -452,18 +483,6 @@ module "virtual_machine" {
           name                          = "ipconfig1"
           private_ip_subnet_resource_id = module.avm-res-network-virtualnetwork.subnets["zerotrust"].resource_id
         }
-      }
-    }
-  }
-
-  run_commands = {
-    bootstrap = {
-      name     = "cloudflared-tunnel-install"
-      location = azurerm_resource_group.network.location
-      script_source = {
-        script = templatefile("./scripts/install-tunnel.tftpl", {
-          tunnel_token = var.cloudflared_tunnel_token_azure
-        })
       }
     }
   }
