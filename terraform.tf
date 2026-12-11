@@ -500,7 +500,7 @@ resource "cloudflare_zero_trust_device_settings" "default" {
   disable_for_time                      = 0
   gateway_proxy_enabled                 = true
   gateway_udp_proxy_enabled             = true
-  root_certificate_installation_enabled = true
+  root_certificate_installation_enabled = false
   use_zt_virtual_ip                     = true
 }
 
@@ -516,23 +516,15 @@ resource "cloudflare_zero_trust_gateway_settings" "default" {
       enabled = true
     }
     protocol_detection = {
-      enabled = true
+      enabled = false
     }
     inspection = {
-      mode = "dynamic"
+      mode = "static"
     }
     tls_decrypt = {
-      enabled = true
-    }
-    certificate = {
-      id = cloudflare_zero_trust_gateway_certificate.default.id
+      enabled = false
     }
   }
-}
-
-resource "cloudflare_zero_trust_device_default_profile_certificates" "default" {
-  zone_id = data.cloudflare_zone.zaridias.zone_id
-  enabled = true
 }
 
 resource "cloudflare_zero_trust_tunnel_cloudflared" "azure_cloud_network" {
