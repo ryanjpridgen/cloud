@@ -390,7 +390,7 @@ module "virtual_machine" {
   source  = "Azure/avm-res-compute-virtualmachine/azurerm"
   version = "~> 0.22"
 
-  name                = "cloudflare-cloud-network"
+  name                = "cloudflare-vnet-tunnel"
   location            = azurerm_resource_group.network.location
   resource_group_name = azurerm_resource_group.network.name
   zone                = "1"
