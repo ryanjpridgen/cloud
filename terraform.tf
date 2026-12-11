@@ -625,6 +625,15 @@ module "virtual_machine" {
   }
 }
 
+resource "azurerm_public_ip" "escritorio" {
+  name                = "escritorio-ip"
+  location            = azurerm_resource_group.network.location
+  resource_group_name = azurerm_resource_group.network.name
+  public_ip_prefix_id = azurerm_public_ip_prefix.network.id
+  allocation_method   = "Static"
+  sku                 = "Standard"
+}
+
 module "win11_vm" {
   source  = "Azure/avm-res-compute-virtualmachine/azurerm"
   version = "~> 0.22"
@@ -693,7 +702,7 @@ module "win11_vm" {
         primary = {
           name                          = "ipconfig1"
           private_ip_subnet_resource_id = module.avm-res-network-virtualnetwork.subnets["escritorio"].resource_id
-          public_ip_address_resource_id = azurerm_public_ip.zerotrust_tunnel.id
+          public_ip_address_resource_id = azurerm_public_ip.escritorio.id
         }
       }
     }
