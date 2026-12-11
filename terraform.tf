@@ -111,7 +111,7 @@ resource "azurerm_public_ip_prefix" "network" {
   name                = "cloud-network-public-ip"
   location            = azurerm_resource_group.network.location
   resource_group_name = azurerm_resource_group.network.name
-  prefix_length       = 24
+  prefix_length       = 28
   sku                 = "Standard"
 }
 
@@ -450,7 +450,7 @@ module "virtual_machine" {
 
   run_commands = {
     install_cloudflared = {
-      name     = "install-cloudflared-001"
+      name     = "install-cloudflared-002"
       location = azurerm_resource_group.network.location
       script_source = {
         script = <<-EOF
