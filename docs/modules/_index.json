@@ -1,0 +1,64 @@
+﻿{
+    "generated_at":  "2026-12-12T22:03:56.4644228Z",
+    "modules":  {
+                    "avm-res-network-virtualnetwork":  {
+                                                           "version":  "0.23.0",
+                                                           "repository":  "Azure/terraform-azurerm-avm-res-network-virtualnetwork",
+                                                           "source":  "Azure/avm-res-network-virtualnetwork/azurerm",
+                                                           "files":  102,
+                                                           "example_sets":  [
+                                                                                "(root-level support files; not a standalone scenario)",
+                                                                                "complete",
+                                                                                "default",
+                                                                                "existing_vnet_ipam_subnets",
+                                                                                "existing_vnet_peering",
+                                                                                "existing_vnet_peering_sync_address_space",
+                                                                                "existing_vnet_subnets",
+                                                                                "ipam_basic",
+                                                                                "ipam_vnet_only",
+                                                                                "legacy_address_prefix",
+                                                                                "new_route",
+                                                                                "new_security_rule",
+                                                                                "peer_only_specified_address_spaces",
+                                                                                "peer_only_specified_subnets",
+                                                                                "service_endpoints",
+                                                                                "with_network_interface"
+                                                                            ],
+                                                           "example_count":  15,
+                                                           "ref":  "v0.23.0"
+                                                       },
+                    "avm-res-compute-virtualmachine":  {
+                                                           "version":  "0.22.1",
+                                                           "repository":  "Azure/terraform-azurerm-avm-res-compute-virtualmachine",
+                                                           "source":  "Azure/avm-res-compute-virtualmachine/azurerm",
+                                                           "files":  138,
+                                                           "example_sets":  [
+                                                                                "(root-level support files; not a standalone scenario)",
+                                                                                "linux_custom_data_gzip",
+                                                                                "linux_default",
+                                                                                "linux_os_managed_disk",
+                                                                                "linux_specialized_gallery_image",
+                                                                                "linux_ubuntu_w_ssh_auth",
+                                                                                "linux_ubuntu_with_autogen_password",
+                                                                                "linux_ubuntu_with_plaintext_password",
+                                                                                "linux_vmss_flex_vm_attach",
+                                                                                "linux_zonal_vm_with_zrs_disk",
+                                                                                "windows_minimal",
+                                                                                "windows_w_additional_disks_public_ip",
+                                                                                "windows_w_azure_monitor_agent",
+                                                                                "windows_w_backup",
+                                                                                "windows_w_encryption_at_host",
+                                                                                "windows_w_extension_protected_settings",
+                                                                                "windows_w_gallery_application",
+                                                                                "windows_w_load_balancing",
+                                                                                "windows_w_managed_identities_and_rbac",
+                                                                                "windows_w_os_disk_network_access",
+                                                                                "windows_w_remote_access",
+                                                                                "windows_w_run_command",
+                                                                                "windows_waf"
+                                                                            ],
+                                                           "example_count":  22,
+                                                           "ref":  "v0.22.1"
+                                                       }
+                }
+}

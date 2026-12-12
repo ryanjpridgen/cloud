@@ -1,0 +1,32 @@
+﻿{
+    "generated_at":  "2026-12-12T17:38:47.7960609Z",
+    "providers":  {
+                      "cloudflare":  {
+                                         "counts":  {
+                                                        "resources":  292,
+                                                        "data-sources":  502
+                                                    },
+                                         "ref":  "main",
+                                         "total":  794,
+                                         "repository":  "cloudflare/terraform-provider-cloudflare"
+                                     },
+                      "azurerm":  {
+                                      "counts":  {
+                                                     "resources":  1115,
+                                                     "data-sources":  400
+                                                 },
+                                      "ref":  "main",
+                                      "total":  1515,
+                                      "repository":  "hashicorp/terraform-provider-azurerm"
+                                  },
+                      "azuread":  {
+                                      "counts":  {
+                                                     "resources":  58,
+                                                     "data-sources":  21
+                                                 },
+                                      "ref":  "main",
+                                      "total":  79,
+                                      "repository":  "hashicorp/terraform-provider-azuread"
+                                  }
+                  }
+}
