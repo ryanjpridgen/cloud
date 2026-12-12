@@ -357,6 +357,18 @@ resource "azurerm_network_security_group" "seguridad_escritorio" {
   }
 
   security_rule {
+    name                       = "OutboundSSHAllow"
+    access                     = "Allow"
+    direction                  = "Outbound"
+    protocol                   = "Tcp"
+    destination_address_prefix = "Internet"
+    destination_port_range     = "22"
+    source_address_prefix      = "VirtualNetwork"
+    source_port_range          = "*"
+    priority                   = 500
+  }
+
+  security_rule {
     name                       = "OutboundInternetDeny"
     access                     = "Deny"
     direction                  = "Outbound"
