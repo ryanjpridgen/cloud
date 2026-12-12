@@ -1,0 +1,36 @@
+﻿# Repository Guidelines
+
+## Project Structure & Module Organization
+
+This repository is a Terraform root module for Azure networking and virtual machines integrated with Cloudflare Zero Trust and Microsoft Entra ID. Most infrastructure is declared in `terraform.tf`; input variables are in `variables.tf`. `scripts/install-tunnel.tftpl` contains a tunnel installation template but is not currently referenced by the root configuration. GitHub Actions workflows live in `.github/workflows/`: `terraform-plan.yml` plans pull requests, and `terraform.yml` plans and applies pushes to `main`. There is no application source tree, asset directory, or test suite.
+
+## Build, Test, and Development Commands
+
+Run commands from the repository root:
+
+- `terraform init` initializes providers and modules. Supply the Azure Blob backend configuration used by CI when working with remote state.
+- `terraform fmt -check -recursive` checks HCL formatting; run `terraform fmt -recursive` to apply formatting.
+- `terraform validate` checks configuration after initialization.
+- `terraform plan` previews infrastructure changes and requires valid Azure and Cloudflare credentials.
+
+Review plans carefully because this configuration manages live cloud resources. Deployment is automated on pushes to `main`; do not use `terraform apply` casually from a local checkout.
+
+## Coding Style & Naming Conventions
+
+Use standard Terraform HCL formatting (two-space indentation, formatted with `terraform fmt`). Keep resource and variable names descriptive and consistent with existing labels, such as `zero_trust`, `cloud_vnet`, and `ssh_public_key`. Pin module versions and update provider constraints deliberately. Keep `.terraform.lock.hcl` committed; regenerate it through Terraform rather than editing it by hand.
+
+## Testing Guidelines
+
+There is no dedicated unit or integration test framework. For infrastructure changes, run formatting and validation, then inspect `terraform plan` for unintended replacements, access changes, network exposure, and cost impacts. Pull requests targeting `main` run an automated plan.
+
+## Commit & Pull Request Guidelines
+
+Recent history uses short, plain commit subjects, usually lowercase (for example, `device gateway exclude` and `security rule update`); some commits include a PR number. Keep subjects concise and focused. Pull requests should explain the infrastructure effect, note relevant resources or security/network changes, and include the plan result or any notable risks. Avoid unrelated changes in the same PR.
+
+## Security & Configuration
+
+Required input `ssh_public_key` and sensitive `cloudflared_tunnel_token_azure` are supplied to CI through `TF_VAR_*`; Azure uses OIDC and Cloudflare uses `CLOUDFLARE_API_TOKEN`. Never commit credentials, private keys, state, plans, or populated `.tfvars` files. The tunnel token variable's default is only a placeholder. Keep secrets in the configured GitHub Secrets store and backend coordinates in repository variables.
+
+## Local Terraform Provider Reference
+
+When working with Cloudflare, AzureRM, or AzureAD resources and data sources, use the repo-local skill at `.agents/skills/terraform-provider-reference/SKILL.md` and the generated upstream pages under `docs/providers/`. Refresh them with `scripts/export-provider-docs.ps1`; the cache tracks upstream `main`, so confirm version-specific details against `.terraform.lock.hcl`.
