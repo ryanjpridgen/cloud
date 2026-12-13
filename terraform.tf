@@ -46,7 +46,7 @@ data "cloudflare_zone" "zaridias" {
   filter = {
     name = "zaridias.com"
     account = {
-      id = data.cloudflare_account.primary.account_id
+      id = data.cloudflare_account.primary.id
     }
   }
 }
@@ -107,21 +107,24 @@ resource "azurerm_network_manager" "network" {
   scope_accesses = ["Connectivity", "SecurityAdmin"]
 }
 
-resource "azurerm_public_ip_prefix" "network" {
-  name                = "cloud-network-public-ip"
+resource "azurerm_public_ip" "nat_gateway" {
+  name                = "cloud-network-nat-ip"
   location            = azurerm_resource_group.network.location
   resource_group_name = azurerm_resource_group.network.name
-  prefix_length       = 28
+  allocation_method   = "Static"
   sku                 = "Standard"
 }
 
-resource "azurerm_public_ip" "zerotrust_tunnel" {
-  name                = "cloudflare-cloud-tunnel-ip"
+resource "azurerm_nat_gateway" "network" {
+  name                = "cloud-network-nat-gateway"
   location            = azurerm_resource_group.network.location
   resource_group_name = azurerm_resource_group.network.name
-  public_ip_prefix_id = azurerm_public_ip_prefix.network.id
-  allocation_method   = "Static"
-  sku                 = "Standard"
+  sku_name            = "Standard"
+}
+
+resource "azurerm_nat_gateway_public_ip_association" "network" {
+  nat_gateway_id       = azurerm_nat_gateway.network.id
+  public_ip_address_id = azurerm_public_ip.nat_gateway.id
 }
 
 resource "azurerm_network_manager_ipam_pool" "network" {
@@ -397,6 +400,9 @@ module "avm-res-network-virtualnetwork" {
     zerotrust = {
       name                            = "vnnet_zerotrust"
       default_outbound_access_enabled = false
+      nat_gateway = {
+        id = azurerm_nat_gateway.network.id
+      }
       ipam_pools = [{
         pool_id                = azurerm_network_manager_ipam_pool.network.id
         number_of_ip_addresses = 16
@@ -408,6 +414,9 @@ module "avm-res-network-virtualnetwork" {
     escritorio = {
       name                            = "vnet-subnet2-escritorio"
       default_outbound_access_enabled = false
+      nat_gateway = {
+        id = azurerm_nat_gateway.network.id
+      }
       ipam_pools = [{
         pool_id                = azurerm_network_manager_ipam_pool.network.id
         number_of_ip_addresses = 4
@@ -420,32 +429,32 @@ module "avm-res-network-virtualnetwork" {
 }
 
 resource "cloudflare_zone_setting" "ssl" {
-  zone_id    = data.cloudflare_zone.zaridias.zone_id
+  zone_id    = data.cloudflare_zone.zaridias.id
   setting_id = "ssl"
   value      = "strict"
 }
 
 resource "cloudflare_zone_setting" "always_use_https" {
-  zone_id    = data.cloudflare_zone.zaridias.zone_id
+  zone_id    = data.cloudflare_zone.zaridias.id
   setting_id = "always_use_https"
   value      = "on"
 }
 
 resource "cloudflare_zone_setting" "tls_1_3" {
-  zone_id    = data.cloudflare_zone.zaridias.zone_id
+  zone_id    = data.cloudflare_zone.zaridias.id
   setting_id = "tls_1_3"
   value      = "zrt"
 }
 
 resource "cloudflare_zone_dnssec" "zaridias" {
-  zone_id             = data.cloudflare_zone.zaridias.zone_id
+  zone_id             = data.cloudflare_zone.zaridias.id
   dnssec_multi_signer = false
   dnssec_use_nsec3    = false
   dnssec_presigned    = false
 }
 
 resource "cloudflare_zero_trust_organization" "zaridias" {
-  account_id                = data.cloudflare_account.primary.account_id
+  account_id                = data.cloudflare_account.primary.id
   auth_domain               = "zaridias.cloudflareaccess.com"
   name                      = "Zaridias"
   auto_redirect_to_identity = true
@@ -454,14 +463,14 @@ resource "cloudflare_zero_trust_organization" "zaridias" {
 
 resource "cloudflare_zero_trust_tunnel_cloudflared_virtual_network" "cloud" {
   name               = "cloud"
-  account_id         = data.cloudflare_account.primary.account_id
+  account_id         = data.cloudflare_account.primary.id
   comment            = "Cloud VNet"
   is_default_network = false
 }
 
 resource "cloudflare_zero_trust_access_identity_provider" "microsoft" {
   name    = "Microsoft Entra"
-  zone_id = data.cloudflare_zone.zaridias.zone_id
+  zone_id = data.cloudflare_zone.zaridias.id
   type    = "azureAD"
   config = {
     client_id     = azuread_application.cloudflare.client_id
@@ -474,7 +483,7 @@ resource "cloudflare_zero_trust_access_identity_provider" "microsoft" {
 resource "cloudflare_zero_trust_access_policy" "warp_allow" {
   name       = "Warp Identity Allow"
   decision   = "allow"
-  account_id = data.cloudflare_account.primary.account_id
+  account_id = data.cloudflare_account.primary.id
 
   include = [{
     login_method = {
@@ -486,7 +495,7 @@ resource "cloudflare_zero_trust_access_policy" "warp_allow" {
 resource "cloudflare_zero_trust_access_application" "warp" {
   name                      = "WARP Identity Enrollment"
   type                      = "warp"
-  account_id                = data.cloudflare_account.primary.account_id
+  account_id                = data.cloudflare_account.primary.id
   auto_redirect_to_identity = true
   allowed_idps = [
     cloudflare_zero_trust_access_identity_provider.microsoft.id
@@ -498,7 +507,7 @@ resource "cloudflare_zero_trust_access_application" "warp" {
 }
 
 resource "cloudflare_zero_trust_device_default_profile" "zaridias" {
-  account_id           = data.cloudflare_account.primary.account_id
+  account_id           = data.cloudflare_account.primary.id
   tunnel_protocol      = "masque"
   exclude              = []
   allowed_to_leave     = false
@@ -508,7 +517,7 @@ resource "cloudflare_zero_trust_device_default_profile" "zaridias" {
 }
 
 resource "cloudflare_zero_trust_device_settings" "default" {
-  account_id                            = data.cloudflare_account.primary.account_id
+  account_id                            = data.cloudflare_account.primary.id
   disable_for_time                      = 0
   gateway_proxy_enabled                 = true
   gateway_udp_proxy_enabled             = true
@@ -517,12 +526,12 @@ resource "cloudflare_zero_trust_device_settings" "default" {
 }
 
 resource "cloudflare_zero_trust_gateway_certificate" "default" {
-  account_id = data.cloudflare_account.primary.account_id
+  account_id = data.cloudflare_account.primary.id
   activate   = true
 }
 
 resource "cloudflare_zero_trust_gateway_settings" "default" {
-  account_id = data.cloudflare_account.primary.account_id
+  account_id = data.cloudflare_account.primary.id
   settings = {
     activity_log = {
       enabled = true
@@ -541,12 +550,12 @@ resource "cloudflare_zero_trust_gateway_settings" "default" {
 
 resource "cloudflare_zero_trust_tunnel_cloudflared" "azure_cloud_network" {
   name       = "azure"
-  account_id = data.cloudflare_account.primary.account_id
+  account_id = data.cloudflare_account.primary.id
   config_src = "cloudflare"
 }
 
 resource "cloudflare_zero_trust_tunnel_cloudflared_route" "cloud_vnet" {
-  account_id         = data.cloudflare_account.primary.account_id
+  account_id         = data.cloudflare_account.primary.id
   virtual_network_id = cloudflare_zero_trust_tunnel_cloudflared_virtual_network.cloud.id
   tunnel_id          = cloudflare_zero_trust_tunnel_cloudflared.azure_cloud_network.id
   network            = tolist(module.avm-res-network-virtualnetwork.address_spaces)[0]
@@ -623,20 +632,10 @@ module "virtual_machine" {
         primary = {
           name                          = "ipconfig1"
           private_ip_subnet_resource_id = module.avm-res-network-virtualnetwork.subnets["zerotrust"].resource_id
-          public_ip_address_resource_id = azurerm_public_ip.zerotrust_tunnel.id
         }
       }
     }
   }
-}
-
-resource "azurerm_public_ip" "escritorio" {
-  name                = "escritorio-ip"
-  location            = azurerm_resource_group.network.location
-  resource_group_name = azurerm_resource_group.network.name
-  public_ip_prefix_id = azurerm_public_ip_prefix.network.id
-  allocation_method   = "Static"
-  sku                 = "Standard"
 }
 
 module "win11_vm" {
@@ -707,7 +706,6 @@ module "win11_vm" {
         primary = {
           name                          = "ipconfig1"
           private_ip_subnet_resource_id = module.avm-res-network-virtualnetwork.subnets["escritorio"].resource_id
-          public_ip_address_resource_id = azurerm_public_ip.escritorio.id
         }
       }
     }

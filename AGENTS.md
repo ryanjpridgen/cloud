@@ -21,7 +21,7 @@ Use standard Terraform HCL formatting (two-space indentation, formatted with `te
 
 ## Testing Guidelines
 
-There is no dedicated unit or integration test framework. For infrastructure changes, run formatting and validation, then inspect `terraform plan` for unintended replacements, access changes, network exposure, and cost impacts. Pull requests targeting `main` run an automated plan.
+Terraform's native test framework is used for credential-free configuration tests in `tests/` with mocked providers. Run `terraform init -backend=false` followed by `terraform test`. For infrastructure changes, also run formatting and validation, then inspect `terraform plan` for unintended replacements, access changes, network exposure, and cost impacts. Pull requests targeting `main` run the test suite and an automated plan.
 
 ## Commit & Pull Request Guidelines
 
