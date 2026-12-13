@@ -484,6 +484,7 @@ resource "cloudflare_zero_trust_access_policy" "rdp-access" {
 
 resource "cloudflare_zero_trust_access_application" "rdp" {
   domain                    = "${cloudflare_dns_record.rdp.name}.zaridias.com"
+  account_id = data.cloudflare_account.primary.account_id
   type                      = "rdp"
   app_launcher_visible      = true
   auto_redirect_to_identity = true
@@ -525,7 +526,7 @@ resource "cloudflare_zero_trust_gateway_policy" "infrastructure-target-precedenc
     }
   }
   precedence = 4
-  traffic    = "access.target == \"Present\""
+  traffic    = "access.target"
 }
 
 resource "cloudflare_zero_trust_gateway_policy" "cloud_vnet_rdp_allow" {
