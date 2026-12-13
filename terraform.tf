@@ -66,6 +66,14 @@ data "azuread_service_principal" "msgraph" {
   client_id = local.microsoftGraphClientId
 }
 
+resource "cloudflare_dns_record" "pc-ryanjpridgen" {
+  name = "pc-ryanjpridgen"
+  zone_id = data.cloudflare_zone.zaridias.id
+  content = "${cloudflare_zero_trust_tunnel_cloudflared.azure_cloud_network.id}.cfargotunnel.com"
+  type = "CNAME"
+  ttl = 1
+}
+
 resource "azuread_application" "cloudflare" {
   display_name = "Cloudflare Zero Trust"
 
@@ -563,6 +571,18 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_route" "cloud_vnet" {
   virtual_network_id = cloudflare_zero_trust_tunnel_cloudflared_virtual_network.cloud.id
   tunnel_id          = cloudflare_zero_trust_tunnel_cloudflared.azure_cloud_network.id
   network            = tolist(module.avm-res-network-virtualnetwork.address_spaces)[0]
+}
+
+resource "cloudflare_zero_trust_tunnel_cloudflared_config" "azure-vnet-tunnel" {
+  account_id = data.cloudflare_account.primary.account_id
+  tunnel_id = cloudflare_zero_trust_tunnel_cloudflared.azure_cloud_network.id
+
+  config = {
+    ingress = [ {
+      hostname = "${cloudflare_dns_record.pc-ryanjpridgen.name}.zaridias.com"
+      service = "rdp://${module.win11_vm.network_interfaces["nic-vm-escritorio"].private_ip_address}:3389"
+    } ]
+  }
 }
 
 module "virtual_machine" {
