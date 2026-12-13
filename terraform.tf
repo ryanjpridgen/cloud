@@ -483,7 +483,7 @@ resource "cloudflare_zero_trust_access_policy" "rdp-access" {
 }
 
 resource "cloudflare_zero_trust_access_application" "rdp" {
-  domain                    = "${cloudflare_dns_record.rdp.name}.zaridias.com"
+  domain                    = cloudflare_dns_record.rdp.name
   account_id = data.cloudflare_account.primary.account_id
   type                      = "rdp"
   app_launcher_visible      = true
@@ -491,7 +491,7 @@ resource "cloudflare_zero_trust_access_application" "rdp" {
   session_duration          = "2h"
   destinations = [{
     type = "public"
-    uri  = "${cloudflare_dns_record.rdp.name}.zaridias.com"
+    uri  = cloudflare_dns_record.rdp.name
   }]
   target_criteria = [{
     port     = 3389
