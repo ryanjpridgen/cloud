@@ -525,7 +525,7 @@ resource "cloudflare_zero_trust_gateway_policy" "infrastructure-target-precedenc
     }
   }
   precedence = 4
-  traffic    = "access.target == \"Present\""
+  traffic    = "access.target"
 }
 
 resource "cloudflare_zero_trust_gateway_policy" "cloud_vnet_rdp_allow" {
