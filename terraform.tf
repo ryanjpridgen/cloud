@@ -451,7 +451,7 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_virtual_network" "cloud" {
 }
 
 resource "cloudflare_dns_record" "rdp" {
-  name    = "pc"
+  name    = "pc.zaridias.com"
   zone_id = data.cloudflare_zone.zaridias.id
   type    = "A"
   content = "240.0.0.0"
@@ -464,7 +464,7 @@ resource "cloudflare_zero_trust_access_infrastructure_target" "rdp-target" {
   hostname   = "rdp-target"
   ip = {
     ipv4 = {
-      ip_addr            = module.win11_vm.network_interfaces.private_ip_address
+      ip_addr            = module.win11_vm.network_interfaces["primary"].private_ip_address
       virtual_network_id = cloudflare_zero_trust_tunnel_cloudflared_virtual_network.cloud.id
     }
   }
