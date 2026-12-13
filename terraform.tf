@@ -459,6 +459,39 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_virtual_network" "cloud" {
   is_default_network = false
 }
 
+resource "cloudflare_zero_trust_gateway_policy" "cloud_vnet_internet_block_network" {
+  account_id  = data.cloudflare_account.primary.account_id
+  name        = "Block Cloud VNet Internet Egress (Network)"
+  description = "Block all Gateway-routed network traffic from the Cloud virtual network to the Internet."
+  action      = "block"
+  enabled     = true
+  filters     = ["l4"]
+  precedence  = 1
+  traffic     = "vnet.id == \"${cloudflare_zero_trust_tunnel_cloudflared_virtual_network.cloud.id}\" and offramp.type == \"internet\""
+}
+
+resource "cloudflare_zero_trust_gateway_policy" "cloud_vnet_rdp_allow" {
+  account_id  = data.cloudflare_account.primary.account_id
+  name        = "Allow Cloud VNet RDP"
+  description = "Allow RDP traffic to the Cloud virtual network through its tunnel."
+  action      = "allow"
+  enabled     = true
+  filters     = ["l4"]
+  precedence  = 0
+  traffic     = "vnet.id == \"${cloudflare_zero_trust_tunnel_cloudflared_virtual_network.cloud.id}\" and net.dst.port == 3389 and net.dst.ip in {${tolist(module.avm-res-network-virtualnetwork.address_spaces)[0]}} and offramp.type == \"cloudflare_tunnel\""
+}
+
+resource "cloudflare_zero_trust_gateway_policy" "cloud_vnet_internet_block_http" {
+  account_id  = data.cloudflare_account.primary.account_id
+  name        = "Block Cloud VNet Internet Egress (HTTP)"
+  description = "Block HTTP traffic from the Cloud virtual network to the Internet."
+  action      = "block"
+  enabled     = true
+  filters     = ["http"]
+  precedence  = 1
+  traffic     = "vnet.id == \"${cloudflare_zero_trust_tunnel_cloudflared_virtual_network.cloud.id}\" and offramp.type == \"internet\""
+}
+
 resource "cloudflare_zero_trust_access_identity_provider" "microsoft" {
   name    = "Microsoft Entra"
   zone_id = data.cloudflare_zone.zaridias.zone_id
