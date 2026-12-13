@@ -459,7 +459,7 @@ resource "cloudflare_dns_record" "rdp" {
   proxied = true
 }
 
-resource "cloudflare_zero_trust_infrastructure_access_target" "rdp-target" {
+resource "cloudflare_zero_trust_access_infrastructure_target" "rdp-target" {
   account_id = data.cloudflare_account.primary.account_id
   hostname   = "rdp-target"
   ip = {
@@ -484,8 +484,8 @@ resource "cloudflare_zero_trust_access_policy" "rdp-access" {
 
 resource "cloudflare_zero_trust_access_application" "rdp" {
   domain                    = "${cloudflare_dns_record.rdp.name}.zaridias.com"
-  type                      = "self_hosted"
-  app_launcher_visible      = false
+  type                      = "rdp"
+  app_launcher_visible      = true
   auto_redirect_to_identity = true
   session_duration          = "2h"
   destinations = [{
@@ -495,6 +495,13 @@ resource "cloudflare_zero_trust_access_application" "rdp" {
   target_criteria = [{
     port     = 3389
     protocol = "RDP"
+    include = {
+      target_attributes = {
+        hostname = [
+          cloudflare_zero_trust_access_infrastructure_target.rdp-target.hostname
+        ]
+      }
+    }
   }]
   allowed_idps = [
     cloudflare_zero_trust_access_identity_provider.microsoft.id
@@ -502,11 +509,6 @@ resource "cloudflare_zero_trust_access_application" "rdp" {
   policies = [{
     id         = cloudflare_zero_trust_access_policy.rdp-access.id
     precedence = 1
-    connection_rules = {
-      rdp = {
-        allowed_clipboard_remote_to_local_formats = []
-      }
-    }
   }]
 }
 
