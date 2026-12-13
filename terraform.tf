@@ -463,13 +463,13 @@ resource "cloudflare_zero_trust_gateway_policy" "cloud_vnet_rdp_allow" {
 
 resource "cloudflare_zero_trust_gateway_policy" "cloud_vnet_internet_block_network" {
   account_id  = data.cloudflare_account.primary.account_id
-  name        = "Block Cloud VNet Internet Egress (Network)"
+  name        = "Block Cloud VNet Egress (Network)"
   description = "Block all Gateway-routed network traffic from the Cloud virtual network to the Internet."
   action      = "block"
   enabled     = true
   filters     = ["l4"]
   precedence  = 10
-  traffic     = "vnet.id == \"${cloudflare_zero_trust_tunnel_cloudflared_virtual_network.cloud.id}\" and offramp.type == \"internet\""
+  traffic     = "vnet.id == \"${cloudflare_zero_trust_tunnel_cloudflared_virtual_network.cloud.id}\""
 }
 
 resource "cloudflare_zero_trust_access_identity_provider" "microsoft" {
