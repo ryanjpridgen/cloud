@@ -4,7 +4,7 @@ This Terraform root module builds an Azure network and virtual machines integrat
 
 ## What it manages
 
-- **Azure networking:** a resource group, Network Manager and IPAM pool, a virtual network with `zerotrust` and `escritorio` subnets, network security groups, a public IP prefix, and public IP addresses.
+- **Azure networking:** a resource group, Network Manager and IPAM pool, a virtual network with `zerotrust` and `escritorio` subnets, network security groups, and a shared NAT Gateway with a dedicated public IP for outbound traffic.
 - **Cloudflare Zero Trust:** organization settings, Entra identity provider and WARP enrollment, Gateway configuration, a Cloudflare Tunnel, and a route to the Azure virtual network.
 - **Virtual machines:** an Ubuntu VM that runs `cloudflared`, and a Windows 11 VM with a system assigned identity and the Entra ID login extension. The Windows VM also has a daily shutdown schedule.
 - **Microsoft Entra ID:** an application and Microsoft Graph permissions used by the Cloudflare identity provider.
@@ -53,6 +53,17 @@ terraform plan
 ```
 
 A plan requires valid Azure and Cloudflare credentials. Review changes to resource replacement, identity permissions, network access, and cost before deployment. Avoid running `terraform apply` casually from a local checkout.
+
+## Tests
+
+The Terraform test suite uses mocked providers, so it can validate the network configuration without Azure or Cloudflare credentials or access to remote state:
+
+```sh
+terraform init -backend=false
+terraform test
+```
+
+The network test checks that both VM subnets use the shared NAT Gateway, default outbound access stays disabled, VM public IPs are absent, and RDP remains limited to VNet sources. GitHub Actions runs this suite before initializing the Azure Blob backend.
 
 ## GitHub Actions
 

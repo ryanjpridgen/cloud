@@ -36,6 +36,12 @@ jobs:
         with:
           terraform_version: 1.17.3
 
+      - name: Initialize Terraform for tests
+        run: terraform init -backend=false -input=false
+
+      - name: Run Terraform tests
+        run: terraform test -no-color
+
       - name: Sign in to Azure with OIDC
         uses: azure/login@v2
         with:
@@ -47,7 +53,7 @@ jobs:
         env:
           ARM_ACCESS_KEY: ${{ secrets.ARM_ACCESS_KEY }}
         run: >-
-          terraform init -input=false
+          terraform init -reconfigure -input=false
           -backend-config="resource_group_name=$TFSTATE_RESOURCE_GROUP"
           -backend-config="storage_account_name=$TFSTATE_STORAGE_ACCOUNT"
           -backend-config="container_name=$TFSTATE_CONTAINER"
