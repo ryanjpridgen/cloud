@@ -107,19 +107,10 @@ resource "azurerm_network_manager" "network" {
   scope_accesses = ["Connectivity", "SecurityAdmin"]
 }
 
-resource "azurerm_public_ip_prefix" "network" {
-  name                = "cloud-network-public-ip"
-  location            = azurerm_resource_group.network.location
-  resource_group_name = azurerm_resource_group.network.name
-  prefix_length       = 28
-  sku                 = "Standard"
-}
-
 resource "azurerm_public_ip" "zerotrust_tunnel" {
   name                = "cloudflare-cloud-tunnel-ip"
   location            = azurerm_resource_group.network.location
   resource_group_name = azurerm_resource_group.network.name
-  public_ip_prefix_id = azurerm_public_ip_prefix.network.id
   allocation_method   = "Static"
   sku                 = "Standard"
 }
@@ -634,7 +625,6 @@ resource "azurerm_public_ip" "escritorio" {
   name                = "escritorio-ip"
   location            = azurerm_resource_group.network.location
   resource_group_name = azurerm_resource_group.network.name
-  public_ip_prefix_id = azurerm_public_ip_prefix.network.id
   allocation_method   = "Static"
   sku                 = "Standard"
 }
