@@ -37,7 +37,12 @@ provider "cloudflare" {}
 provider "azuread" {}
 
 provider "azurerm" {
-  features {}
+  features {
+    storage {
+      # Storage is private-link-only, so skip provider checks against its public data plane.
+      data_plane_available = false
+    }
+  }
 }
 
 data "cloudflare_account" "primary" {
@@ -423,6 +428,14 @@ module "avm-res-network-virtualnetwork" {
         service_delegation = {
           name = "Microsoft.App/environments"
         }
+      }]
+    }
+    voice_ai_private_endpoints = {
+      name                            = "vnet-subnet-voice-ai-private-endpoints"
+      default_outbound_access_enabled = false
+      ipam_pools = [{
+        pool_id       = azurerm_network_manager_ipam_pool.network.id
+        prefix_length = 28
       }]
     }
   }
