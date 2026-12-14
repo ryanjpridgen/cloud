@@ -51,6 +51,18 @@ data "cloudflare_zone" "zaridias" {
   }
 }
 
+data "cloudflare_worker" "dashboard" {
+  account_id = data.cloudflare_account.primary.account_id
+  worker_id  = "dashboard"
+}
+
+data "cloudflare_worker_version" "dashboard_latest" {
+  account_id = data.cloudflare_account.primary.account_id
+  worker_id  = data.cloudflare_worker.dashboard.id
+  version_id = "latest"
+  include    = "modules"
+}
+
 data "azuread_client_config" "current" {}
 
 data "azurerm_subscription" "this" {}
@@ -542,13 +554,13 @@ resource "cloudflare_zero_trust_gateway_policy" "cloud_vnet_rdp_allow" {
 
 resource "cloudflare_zero_trust_gateway_policy" "cloud_vnet_internet_block_network" {
   account_id  = data.cloudflare_account.primary.account_id
-  name        = "Block Cloud VNet Internet Egress (Network)"
+  name        = "Block Cloud VNet Egress (Network)"
   description = "Block all Gateway-routed network traffic from the Cloud virtual network to the Internet."
   action      = "block"
   enabled     = true
   filters     = ["l4"]
   precedence  = 10
-  traffic     = "vnet.id == \"${cloudflare_zero_trust_tunnel_cloudflared_virtual_network.cloud.id}\" and offramp.type == \"internet\""
+  traffic     = "vnet.id == \"${cloudflare_zero_trust_tunnel_cloudflared_virtual_network.cloud.id}\""
 }
 
 resource "cloudflare_zero_trust_access_identity_provider" "microsoft" {
@@ -642,6 +654,54 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_route" "cloud_vnet" {
   virtual_network_id = cloudflare_zero_trust_tunnel_cloudflared_virtual_network.cloud.id
   tunnel_id          = cloudflare_zero_trust_tunnel_cloudflared.azure_cloud_network.id
   network            = tolist(module.avm-res-network-virtualnetwork.address_spaces)[0]
+}
+
+resource "cloudflare_connectivity_directory_service" "dashboard" {
+  account_id = data.cloudflare_account.primary.account_id
+  name       = "dashboard-azure"
+  type       = "http"
+  http_port  = 80
+
+  host = {
+    ipv4 = "10.0.0.0"
+    network = {
+      tunnel_id = cloudflare_zero_trust_tunnel_cloudflared.azure_cloud_network.id
+    }
+  }
+}
+
+resource "cloudflare_worker_version" "dashboard" {
+  account_id = data.cloudflare_account.primary.account_id
+  worker_id  = data.cloudflare_worker.dashboard.id
+
+  annotations = {
+    workers_message = "Bind dashboard to the Azure HTTP service."
+  }
+
+  bindings = concat(
+    [
+      for binding in data.cloudflare_worker_version.dashboard_latest.bindings : binding
+      if binding.name != "AZURE_DASHBOARD"
+    ],
+    [{
+      name       = "AZURE_DASHBOARD"
+      service_id = cloudflare_connectivity_directory_service.dashboard.service_id
+      type       = "vpc_service"
+    }]
+  )
+
+  cache_options        = data.cloudflare_worker_version.dashboard_latest.cache_options
+  compatibility_date   = data.cloudflare_worker_version.dashboard_latest.compatibility_date
+  compatibility_flags  = data.cloudflare_worker_version.dashboard_latest.compatibility_flags
+  containers           = data.cloudflare_worker_version.dashboard_latest.containers
+  deploy               = true
+  exports              = data.cloudflare_worker_version.dashboard_latest.exports
+  limits               = data.cloudflare_worker_version.dashboard_latest.limits
+  main_module          = data.cloudflare_worker_version.dashboard_latest.main_module
+  modules              = data.cloudflare_worker_version.dashboard_latest.modules
+  package_dependencies = data.cloudflare_worker_version.dashboard_latest.package_dependencies
+  placement            = data.cloudflare_worker_version.dashboard_latest.placement
+  usage_model          = data.cloudflare_worker_version.dashboard_latest.usage_model
 }
 
 module "virtual_machine" {
