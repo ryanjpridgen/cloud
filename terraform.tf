@@ -461,7 +461,7 @@ resource "cloudflare_dns_record" "rdp" {
 
 resource "cloudflare_zero_trust_access_infrastructure_target" "rdp-target" {
   account_id = data.cloudflare_account.primary.account_id
-  hostname   = "rdp-target"
+  hostname   = cloudflare_dns_record.rdp.name
   ip = {
     ipv4 = {
       ip_addr            = module.win11_vm.network_interfaces["primary"].private_ip_address
@@ -484,7 +484,7 @@ resource "cloudflare_zero_trust_access_policy" "rdp-access" {
 
 resource "cloudflare_zero_trust_access_application" "rdp" {
   domain                    = cloudflare_dns_record.rdp.name
-  account_id = data.cloudflare_account.primary.account_id
+  account_id                = data.cloudflare_account.primary.account_id
   type                      = "rdp"
   app_launcher_visible      = true
   auto_redirect_to_identity = true
@@ -499,7 +499,7 @@ resource "cloudflare_zero_trust_access_application" "rdp" {
     include = {
       target_attributes = {
         hostname = [
-          cloudflare_zero_trust_access_infrastructure_target.rdp-target.hostname
+          cloudflare_dns_record.rdp.name
         ]
       }
     }
