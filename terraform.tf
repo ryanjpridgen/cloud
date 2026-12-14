@@ -411,6 +411,20 @@ module "avm-res-network-virtualnetwork" {
         id = azurerm_network_security_group.seguridad_escritorio.id
       }
     }
+    voice_ai = {
+      name                            = "vnet-subnet-voice-ai"
+      default_outbound_access_enabled = false
+      ipam_pools = [{
+        pool_id       = azurerm_network_manager_ipam_pool.network.id
+        prefix_length = 27
+      }]
+      delegations = [{
+        name = "voice_ai_flex_consumption"
+        service_delegation = {
+          name = "Microsoft.App/environments"
+        }
+      }]
+    }
   }
 }
 

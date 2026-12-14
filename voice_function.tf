@@ -32,10 +32,11 @@ resource "azurerm_service_plan" "voice_ai" {
 }
 
 resource "azurerm_function_app_flex_consumption" "voice_ai" {
-  name                = "voice-ai-${random_string.voice_ai_suffix.result}"
-  resource_group_name = azurerm_resource_group.network.name
-  location            = azurerm_resource_group.network.location
-  service_plan_id     = azurerm_service_plan.voice_ai.id
+  name                      = "voice-ai-${random_string.voice_ai_suffix.result}"
+  resource_group_name       = azurerm_resource_group.network.name
+  location                  = azurerm_resource_group.network.location
+  service_plan_id           = azurerm_service_plan.voice_ai.id
+  virtual_network_subnet_id = module.avm-res-network-virtualnetwork.subnets["voice_ai"].resource_id
 
   storage_container_type      = "blobContainer"
   storage_container_endpoint  = azurerm_storage_container.voice_ai.url
