@@ -1,6 +1,20 @@
 locals {
   voice_ai_storage_services          = toset(["blob", "queue", "table"])
   voice_ai_deployment_container_name = "function-deployments"
+  voice_ai_function_app_name         = "voice-ai-${random_string.voice_ai_suffix.result}"
+  voice_ai_media_app_name            = "voice-ai-media-${random_string.voice_ai_suffix.result}"
+  voice_ai_function_hostname         = "${local.voice_ai_function_app_name}.azurewebsites.net"
+  voice_ai_media_placeholder_image   = "mcr.microsoft.com/azuredocs/containerapps-helloworld:latest"
+
+  voice_ai_function_app_settings = merge(
+    {
+      FUNCTIONS_WORKER_RUNTIME  = "python"
+      AzureWebJobsFeatureFlags  = "EnableWorkerIndexing"
+      VOICE_MEDIA_STREAM_URL    = "wss://${azurerm_container_app.voice_ai.ingress[0].fqdn}/media-stream"
+      VOICE_SESSION_SIGNING_KEY = random_password.voice_ai_session_signing.result
+    },
+    var.voice_ai_twilio_auth_token == null ? {} : { TWILIO_AUTH_TOKEN = var.voice_ai_twilio_auth_token },
+  )
 }
 
 resource "random_string" "voice_ai_suffix" {
@@ -9,6 +23,11 @@ resource "random_string" "voice_ai_suffix" {
   numeric = true
   special = false
   upper   = false
+}
+
+resource "random_password" "voice_ai_session_signing" {
+  length  = 64
+  special = false
 }
 
 resource "azurerm_storage_account" "voice_ai" {
@@ -97,8 +116,135 @@ resource "azurerm_service_plan" "voice_ai" {
   sku_name            = "FC1"
 }
 
+resource "azurerm_container_registry" "voice_ai" {
+  name                = "voiceai${random_string.voice_ai_suffix.result}"
+  resource_group_name = azurerm_resource_group.network.name
+  location            = azurerm_resource_group.network.location
+  sku                 = "Basic"
+  admin_enabled       = false
+}
+
+resource "azurerm_user_assigned_identity" "voice_ai_acr_pull" {
+  name                = "voice-ai-acr-pull-${random_string.voice_ai_suffix.result}"
+  resource_group_name = azurerm_resource_group.network.name
+  location            = azurerm_resource_group.network.location
+}
+
+resource "azurerm_role_assignment" "voice_ai_acr_pull" {
+  scope                = azurerm_container_registry.voice_ai.id
+  role_definition_name = "AcrPull"
+  principal_id         = azurerm_user_assigned_identity.voice_ai_acr_pull.principal_id
+  principal_type       = "ServicePrincipal"
+
+  skip_service_principal_aad_check = true
+}
+
+resource "azurerm_container_app_environment" "voice_ai" {
+  name                = "voice-ai-${random_string.voice_ai_suffix.result}"
+  resource_group_name = azurerm_resource_group.network.name
+  location            = azurerm_resource_group.network.location
+
+  # Omit a Log Analytics workspace to avoid a fixed workspace charge. The platform streams logs.
+  workload_profile {
+    name                  = "Consumption"
+    workload_profile_type = "Consumption"
+  }
+}
+
+resource "azurerm_container_app" "voice_ai" {
+  name                         = local.voice_ai_media_app_name
+  resource_group_name          = azurerm_resource_group.network.name
+  container_app_environment_id = azurerm_container_app_environment.voice_ai.id
+  revision_mode                = "Single"
+  workload_profile_name        = "Consumption"
+
+  identity {
+    type         = "UserAssigned"
+    identity_ids = [azurerm_user_assigned_identity.voice_ai_acr_pull.id]
+  }
+
+  registry {
+    server   = azurerm_container_registry.voice_ai.login_server
+    identity = azurerm_user_assigned_identity.voice_ai_acr_pull.id
+  }
+
+  template {
+    min_replicas = 0
+    max_replicas = 20
+
+    http_scale_rule {
+      name                = "active-voice-connections"
+      concurrent_requests = "10"
+    }
+
+    container {
+      name   = "voice-media-bridge"
+      image  = local.voice_ai_media_placeholder_image
+      cpu    = 0.5
+      memory = "1Gi"
+
+      env {
+        name        = "VOICE_SESSION_SIGNING_KEY"
+        secret_name = "voice-session-signing-key"
+      }
+
+      env {
+        name  = "OPENAI_REALTIME_MODEL"
+        value = "gpt-realtime"
+      }
+
+      env {
+        name  = "OPENAI_REALTIME_VOICE"
+        value = "marin"
+      }
+
+      dynamic "env" {
+        for_each = var.voice_ai_openai_api_key == null ? [] : [var.voice_ai_openai_api_key]
+        content {
+          name        = "OPENAI_API_KEY"
+          secret_name = "openai-api-key"
+        }
+      }
+    }
+  }
+
+  ingress {
+    external_enabled           = true
+    target_port                = 8080
+    transport                  = "http"
+    allow_insecure_connections = false
+
+    traffic_weight {
+      latest_revision = true
+      percentage      = 100
+    }
+  }
+
+  secret {
+    name  = "voice-session-signing-key"
+    value = random_password.voice_ai_session_signing.result
+  }
+
+  dynamic "secret" {
+    for_each = var.voice_ai_openai_api_key == null ? [] : [var.voice_ai_openai_api_key]
+    content {
+      name  = "openai-api-key"
+      value = secret.value
+    }
+  }
+
+  lifecycle {
+    # The main workflow builds and deploys the image after Terraform creates the registry.
+    ignore_changes = [template[0].container[0].image]
+  }
+
+  depends_on = [
+    azurerm_role_assignment.voice_ai_acr_pull,
+  ]
+}
+
 resource "azurerm_function_app_flex_consumption" "voice_ai" {
-  name                      = "voice-ai-${random_string.voice_ai_suffix.result}"
+  name                      = local.voice_ai_function_app_name
   resource_group_name       = azurerm_resource_group.network.name
   location                  = azurerm_resource_group.network.location
   service_plan_id           = azurerm_service_plan.voice_ai.id
@@ -107,6 +253,7 @@ resource "azurerm_function_app_flex_consumption" "voice_ai" {
   storage_container_type      = "blobContainer"
   storage_container_endpoint  = "${azurerm_storage_account.voice_ai.primary_blob_endpoint}${local.voice_ai_deployment_container_name}"
   storage_authentication_type = "SystemAssignedIdentity"
+  app_settings                = local.voice_ai_function_app_settings
 
   runtime_name    = "python"
   runtime_version = "3.12"
@@ -114,9 +261,8 @@ resource "azurerm_function_app_flex_consumption" "voice_ai" {
   https_only                    = true
   public_network_access_enabled = true
 
-  site_config {
-    websockets_enabled = true
-  }
+  # Flex Consumption uses blob package deployment and doesn't use Azure Files content shares.
+  site_config {}
 
   identity {
     type = "SystemAssigned"
@@ -126,6 +272,7 @@ resource "azurerm_function_app_flex_consumption" "voice_ai" {
     azapi_resource.voice_ai_deployment_container,
     azurerm_private_endpoint.voice_ai_storage,
     azurerm_private_dns_zone_virtual_network_link.voice_ai_storage,
+    azurerm_container_app.voice_ai,
   ]
 
   # No always_ready instances are configured, so the app scales to zero and
@@ -148,11 +295,41 @@ resource "azurerm_role_assignment" "voice_ai_storage_table_data_contributor" {
   principal_id         = azurerm_function_app_flex_consumption.voice_ai.identity[0].principal_id
   principal_type       = "ServicePrincipal"
 
-  # Functions can write host diagnostics to Table Storage.
+  # Preserve the Function App's managed-identity access to the secured storage account.
   skip_service_principal_aad_check = true
+}
+
+output "voice_ai_function_app_name" {
+  description = "Name of the Python Flex Consumption Function App."
+  value       = azurerm_function_app_flex_consumption.voice_ai.name
 }
 
 output "voice_ai_function_app_url" {
   description = "HTTPS endpoint for the VoiceGateway Function App."
   value       = "https://${azurerm_function_app_flex_consumption.voice_ai.default_hostname}"
+}
+
+output "voice_ai_incoming_call_webhook" {
+  description = "Twilio Voice webhook URL for incoming calls."
+  value       = "https://${azurerm_function_app_flex_consumption.voice_ai.default_hostname}/api/voice/incoming"
+}
+
+output "voice_ai_container_registry_name" {
+  description = "Azure Container Registry used for the voice media bridge image."
+  value       = azurerm_container_registry.voice_ai.name
+}
+
+output "voice_ai_media_container_app_name" {
+  description = "Name of the Azure Container App hosting the media WebSocket bridge."
+  value       = azurerm_container_app.voice_ai.name
+}
+
+output "voice_ai_media_image_repository" {
+  description = "Repository URI for the media bridge container image."
+  value       = "${azurerm_container_registry.voice_ai.login_server}/voice-media-bridge"
+}
+
+output "voice_ai_media_stream_url" {
+  description = "Secure WebSocket endpoint Twilio Media Streams connects to."
+  value       = "wss://${azurerm_container_app.voice_ai.ingress[0].fqdn}/media-stream"
 }

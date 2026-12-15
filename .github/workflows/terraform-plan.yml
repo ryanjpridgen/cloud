@@ -26,6 +26,19 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Pass configured voice secrets to Terraform
+        shell: bash
+        env:
+          VOICE_AI_OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          VOICE_AI_TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+        run: |
+          if [[ -n "$VOICE_AI_OPENAI_API_KEY" ]]; then
+            echo "TF_VAR_voice_ai_openai_api_key=$VOICE_AI_OPENAI_API_KEY" >> "$GITHUB_ENV"
+          fi
+          if [[ -n "$VOICE_AI_TWILIO_AUTH_TOKEN" ]]; then
+            echo "TF_VAR_voice_ai_twilio_auth_token=$VOICE_AI_TWILIO_AUTH_TOKEN" >> "$GITHUB_ENV"
+          fi
+
       - name: Install Terraform
         uses: hashicorp/setup-terraform@v3
         with:
