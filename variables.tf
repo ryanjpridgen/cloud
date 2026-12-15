@@ -1,3 +1,11 @@
+variable "github-apply-application-display-name" {
+  default = "github-automation"
+}
+
+variable "github-plan-application-display-name" {
+  default = "github-pull-request"
+}
+
 variable "ssh_public_key" {
   type = string
 }
