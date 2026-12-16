@@ -376,9 +376,10 @@ module "avm-res-network-virtualnetwork" {
   source  = "Azure/avm-res-network-virtualnetwork/azurerm"
   version = "0.23.0"
 
-  name      = "vnet"
-  parent_id = azurerm_resource_group.network.id
-  location  = azurerm_resource_group.network.location
+  enable_telemetry = false
+  name             = "vnet"
+  parent_id        = azurerm_resource_group.network.id
+  location         = azurerm_resource_group.network.location
   ipam_pools = [{
     id                     = azurerm_network_manager_ipam_pool.network.id
     number_of_ip_addresses = 256
@@ -433,6 +434,7 @@ resource "cloudflare_zone_dnssec" "zaridias" {
   dnssec_multi_signer = false
   dnssec_use_nsec3    = false
   dnssec_presigned    = false
+  status              = "active"
 }
 
 resource "cloudflare_zero_trust_organization" "zaridias" {
@@ -569,6 +571,7 @@ module "virtual_machine" {
   source  = "Azure/avm-res-compute-virtualmachine/azurerm"
   version = "~> 0.22"
 
+  enable_telemetry    = false
   name                = "cloudflare-cloud-tunnel"
   location            = azurerm_resource_group.network.location
   resource_group_name = azurerm_resource_group.network.name
@@ -655,6 +658,7 @@ module "win11_vm" {
   source  = "Azure/avm-res-compute-virtualmachine/azurerm"
   version = "~> 0.22"
 
+  enable_telemetry           = false
   name                       = "vm-win11-pro-01"
   location                   = azurerm_resource_group.network.location
   resource_group_name        = azurerm_resource_group.network.name
