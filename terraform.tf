@@ -591,7 +591,7 @@ module "virtual_machine" {
 
   run_commands = {
     install_cloudflared = {
-      name     = "install-cloudflared-002"
+      name     = "install-cloudflared-003"
       location = azurerm_resource_group.network.location
       script_source = {
         script = <<-EOF
