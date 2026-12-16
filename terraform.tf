@@ -376,9 +376,10 @@ module "avm-res-network-virtualnetwork" {
   source  = "Azure/avm-res-network-virtualnetwork/azurerm"
   version = "0.23.0"
 
-  name      = "vnet"
-  parent_id = azurerm_resource_group.network.id
-  location  = azurerm_resource_group.network.location
+  enable_telemetry = false
+  name             = "vnet"
+  parent_id        = azurerm_resource_group.network.id
+  location         = azurerm_resource_group.network.location
   ipam_pools = [{
     id                     = azurerm_network_manager_ipam_pool.network.id
     number_of_ip_addresses = 256
@@ -433,6 +434,7 @@ resource "cloudflare_zone_dnssec" "zaridias" {
   dnssec_multi_signer = false
   dnssec_use_nsec3    = false
   dnssec_presigned    = false
+  status              = "active"
 }
 
 resource "cloudflare_zero_trust_organization" "zaridias" {
@@ -448,85 +450,6 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_virtual_network" "cloud" {
   account_id         = data.cloudflare_account.primary.account_id
   comment            = "Cloud VNet"
   is_default_network = false
-}
-
-resource "cloudflare_dns_record" "rdp" {
-  name    = "pc.zaridias.com"
-  zone_id = data.cloudflare_zone.zaridias.id
-  type    = "A"
-  content = "240.0.0.0"
-  ttl     = 1
-  proxied = true
-}
-
-resource "cloudflare_zero_trust_access_infrastructure_target" "rdp-target" {
-  account_id = data.cloudflare_account.primary.account_id
-  hostname   = cloudflare_dns_record.rdp.name
-  ip = {
-    ipv4 = {
-      ip_addr            = module.win11_vm.network_interfaces["primary"].private_ip_address
-      virtual_network_id = cloudflare_zero_trust_tunnel_cloudflared_virtual_network.cloud.id
-    }
-  }
-}
-
-resource "cloudflare_zero_trust_access_policy" "rdp-access" {
-  name       = "RDP Web (Allow)"
-  decision   = "allow"
-  account_id = data.cloudflare_account.primary.account_id
-
-  include = [{
-    login_method = {
-      id = cloudflare_zero_trust_access_identity_provider.microsoft.id
-    }
-  }]
-}
-
-resource "cloudflare_zero_trust_access_application" "rdp" {
-  domain                    = cloudflare_dns_record.rdp.name
-  account_id                = data.cloudflare_account.primary.account_id
-  type                      = "rdp"
-  app_launcher_visible      = true
-  auto_redirect_to_identity = true
-  session_duration          = "2h"
-  destinations = [{
-    type = "public"
-    uri  = cloudflare_dns_record.rdp.name
-  }]
-  target_criteria = [{
-    port     = 3389
-    protocol = "RDP"
-    include = {
-      target_attributes = {
-        hostname = [
-          cloudflare_dns_record.rdp.name
-        ]
-      }
-    }
-  }]
-  allowed_idps = [
-    cloudflare_zero_trust_access_identity_provider.microsoft.id
-  ]
-  policies = [{
-    id         = cloudflare_zero_trust_access_policy.rdp-access.id
-    precedence = 1
-  }]
-}
-
-resource "cloudflare_zero_trust_gateway_policy" "infrastructure-target-precedence" {
-  account_id  = data.cloudflare_account.primary.id
-  name        = "Allow Infrastructure Targets"
-  description = "Force allow infrastructure targets (ex. RDP)."
-  action      = "allow"
-  enabled     = true
-  filters     = ["l4"]
-  rule_settings = {
-    check_session = {
-      enforce = false
-    }
-  }
-  precedence = 4
-  traffic    = "access.target"
 }
 
 resource "cloudflare_zero_trust_gateway_policy" "cloud_vnet_rdp_allow" {
@@ -648,6 +571,7 @@ module "virtual_machine" {
   source  = "Azure/avm-res-compute-virtualmachine/azurerm"
   version = "~> 0.22"
 
+  enable_telemetry    = false
   name                = "cloudflare-cloud-tunnel"
   location            = azurerm_resource_group.network.location
   resource_group_name = azurerm_resource_group.network.name
@@ -734,6 +658,7 @@ module "win11_vm" {
   source  = "Azure/avm-res-compute-virtualmachine/azurerm"
   version = "~> 0.22"
 
+  enable_telemetry           = false
   name                       = "vm-win11-pro-01"
   location                   = azurerm_resource_group.network.location
   resource_group_name        = azurerm_resource_group.network.name
