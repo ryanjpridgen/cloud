@@ -6,6 +6,18 @@ variable "github-plan-application-display-name" {
   default = "github-pull-request"
 }
 
+variable "mca_billing_account_name" {
+  type = string
+}
+
+variable "mca_billing_profile_name" {
+  type = string
+}
+
+variable "mca_invoice_section_name" {
+  type = string
+}
+
 variable "ssh_public_key" {
   type = string
 }

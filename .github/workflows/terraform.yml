@@ -26,6 +26,9 @@ jobs:
       TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
       TFSTATE_CONTAINER: ${{ vars.TFSTATE_CONTAINER }}
       TF_VAR_ssh_public_key: ${{ vars.SSH_PUBLIC_KEY }}
+      TF_VAR_mca_billing_account_name: ${{ vars.MCA_BILLING_ACCOUNT_NAME }}
+      TF_VAR_mca_billing_profile_name: ${{ vars.MCA_BILLING_PROFILE_NAME }}
+      TF_VAR_mca_invoice_section_name: ${{ vars.MCA_INVOICE_SECTION_NAME }}
 
     steps:
       - name: Check out repository
