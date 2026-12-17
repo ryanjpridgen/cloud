@@ -12,6 +12,8 @@ resource "azurerm_subscription" "plataforma" {
 
 module "production-key-vault" {
   source = "./modules/azure-key-vault"
+
+  depends_on = [ azurerm_subscription.plataforma ]
   
   resource-prefix = "prod"
   subscription-id = azurerm_subscription.plataforma.subscription_id
@@ -29,6 +31,8 @@ resource "azurerm_subscription" "plataforma-desarollo" {
 
 module "desarollo-key-vault" {
   source = "./modules/azure-key-vault"
+
+  depends_on = [ azurerm_subscription.plataforma-desarollo ]
   
   resource-prefix = "dev"
   subscription-id = azurerm_subscription.plataforma-desarollo.subscription_id
