@@ -16,6 +16,10 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "~> 5"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.6"
+    }
   }
 
   backend "azurerm" {
@@ -33,7 +37,12 @@ provider "cloudflare" {}
 provider "azuread" {}
 
 provider "azurerm" {
-  features {}
+  features {
+    storage {
+      # Storage is private-link-only, so skip provider checks against its public data plane.
+      data_plane_available = false
+    }
+  }
 }
 
 data "cloudflare_account" "primary" {
@@ -407,6 +416,28 @@ module "avm-res-network-virtualnetwork" {
       network_security_group = {
         id = azurerm_network_security_group.seguridad_escritorio.id
       }
+    }
+    voice_ai = {
+      name                            = "vnet-subnet-voice-ai"
+      default_outbound_access_enabled = false
+      ipam_pools = [{
+        pool_id       = azurerm_network_manager_ipam_pool.network.id
+        prefix_length = 27
+      }]
+      delegations = [{
+        name = "voice_ai_flex_consumption"
+        service_delegation = {
+          name = "Microsoft.App/environments"
+        }
+      }]
+    }
+    voice_ai_private_endpoints = {
+      name                            = "vnet-subnet-voice-ai-private-endpoints"
+      default_outbound_access_enabled = false
+      ipam_pools = [{
+        pool_id       = azurerm_network_manager_ipam_pool.network.id
+        prefix_length = 28
+      }]
     }
   }
 }

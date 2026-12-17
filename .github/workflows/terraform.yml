@@ -31,6 +31,19 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Pass configured voice secrets to Terraform
+        shell: bash
+        env:
+          VOICE_AI_OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          VOICE_AI_TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+        run: |
+          if [[ -n "$VOICE_AI_OPENAI_API_KEY" ]]; then
+            echo "TF_VAR_voice_ai_openai_api_key=$VOICE_AI_OPENAI_API_KEY" >> "$GITHUB_ENV"
+          fi
+          if [[ -n "$VOICE_AI_TWILIO_AUTH_TOKEN" ]]; then
+            echo "TF_VAR_voice_ai_twilio_auth_token=$VOICE_AI_TWILIO_AUTH_TOKEN" >> "$GITHUB_ENV"
+          fi
+
       - name: Install Terraform
         uses: hashicorp/setup-terraform@v3
         with:
@@ -66,3 +79,36 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           TF_VAR_cloudflared_tunnel_token_azure: ${{ secrets.CLOUDFLARED_TUNNEL_TOKEN_AZURE }}
         run: terraform apply -input=false -auto-approve tfplan
+
+      - name: Read voice deployment outputs
+        id: voice_outputs
+        shell: bash
+        run: |
+          echo "function_name=$(terraform output -raw voice_ai_function_app_name)" >> "$GITHUB_OUTPUT"
+          echo "VOICE_FUNCTION_NAME=$(terraform output -raw voice_ai_function_app_name)" >> "$GITHUB_ENV"
+          echo "VOICE_ACR_NAME=$(terraform output -raw voice_ai_container_registry_name)" >> "$GITHUB_ENV"
+          echo "VOICE_IMAGE_REPOSITORY=$(terraform output -raw voice_ai_media_image_repository)" >> "$GITHUB_ENV"
+          echo "VOICE_MEDIA_APP_NAME=$(terraform output -raw voice_ai_media_container_app_name)" >> "$GITHUB_ENV"
+
+      - name: Build and publish Python media bridge image
+        run: >-
+          az acr build
+          --registry "$VOICE_ACR_NAME"
+          --image "voice-media-bridge:${GITHUB_SHA}"
+          --file Dockerfile
+          services/voice-media-bridge
+
+      - name: Deploy media bridge to Azure Container Apps
+        run: >-
+          az containerapp update
+          --resource-group network
+          --name "$VOICE_MEDIA_APP_NAME"
+          --image "${VOICE_IMAGE_REPOSITORY}:${GITHUB_SHA}"
+
+      - name: Deploy Python Function app
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ steps.voice_outputs.outputs.function_name }}
+          package: functions/telephone-voice-ai
+          remote-build: true
+          respect-funcignore: true
