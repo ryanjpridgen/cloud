@@ -18,6 +18,8 @@ resource "azurerm_role_definition" "key-creator" {
       "Microsoft.KeyVault/vaults/secrets/setSecret/action"
     ]
   }
+
+  depends_on = [azurerm_resource_provider_registration.key-vault]
 }
 
 resource "azurerm_resource_group" "kv" {
@@ -69,4 +71,6 @@ resource "azurerm_key_vault" "api-providers" {
   tenant_id                  = data.azurerm_subscription.this.tenant_id
   rbac_authorization_enabled = true
   sku_name                   = "standard"
+
+  depends_on = [azurerm_resource_provider_registration.key-vault]
 }
