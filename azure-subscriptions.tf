@@ -11,7 +11,7 @@ resource "azurerm_subscription" "plataforma" {
 }
 
 resource "azurerm_subscription" "plataforma-desarollo" {
-  subscription_name = azurerm_subscription.plataforma.name
+  subscription_name = azurerm_subscription.plataforma.subscription_name
   subscription_id = azurerm_subscription.plataforma.id
   workload = "DevTest"
   alias = "desarollo"
