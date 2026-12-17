@@ -1,3 +1,7 @@
+resource "azurerm_resource_provider_registration" "key-vault" {
+  name = "Microsoft.KeyVault"
+}
+
 resource "azuread_group" "key-creator" {
   display_name     = "Key Creator"
   security_enabled = true
